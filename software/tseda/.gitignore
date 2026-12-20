@@ -1,0 +1,68 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Build and packaging artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+docs/_build/
+docs/source/api/*.rst
+
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Tooling caches
+.cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Local environment/config
+.env
+.env.*
+.python-version
+
+# Project-specific local files
+rajiv_github_key
+rajiv_github_key.pub
+*.pdf
+app_output.log
+=*
+
+# Prompt-related files
+prompts/
+**/prompts/
+**/*prompt*.txt
+**/*prompt*.md
+**/*prompt*.csv
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/

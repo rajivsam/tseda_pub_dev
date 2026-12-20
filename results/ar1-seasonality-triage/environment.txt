@@ -1,0 +1,11 @@
+study=ar1_seasonality_triage
+python=Python 3.13.14
+distribution_tseda=3.4
+upstream_commit=f4f253f1b3534478a1d0a71cd39e96c4f3fa7825
+platform=Linux-7.0.0-44-generic-x86_64-with-glibc2.43
+phis=0.0,0.4,0.8
+sample_lengths=60,150,400
+replications_per_cell=100
+cases=900
+workers=1
+batch_size=25

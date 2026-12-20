@@ -1,0 +1,4 @@
+python=Python 3.13.9
+package_tseda=5.1.1
+package_commit=3f0895054d1cf1ff2122d4aa91d3e2ebc370d01e
+platform=Linux-7.0.0-48-generic-x86_64-with-glibc2.43

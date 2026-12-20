@@ -1,0 +1,10 @@
+\begin{tabular}{llrrlrrrrrrrrlrrrrrr}
+\toprule
+scenario & subtype & sample\_length & snr & method & replications & trend\_rmse\_mean & seasonality\_rmse\_mean & durbin\_watson\_mean & change\_point\_location\_error\_mean & detected\_change\_point\_count\_mean & window\_mean & suitable\_rate & dw\_converged\_rate & detected\_trend\_rate & detected\_seasonality\_rate & false\_positive\_trend\_rate & false\_positive\_seasonality\_rate & change\_point\_hit\_rate & verified\_period\_rate \\
+\midrule
+cold\_start & short\_terminal\_regime & 60 & 5.000 & tseda\_without\_persistence\_screen & 1 & -- & -- & -- & -- & 0.000 & 5.000 & 0.000 & -- & 0.000 & 0.000 & 0.000 & 0.000 & 1.000 & 0.000 \\
+null\_control & ar1 & 60 & -- & tseda\_without\_persistence\_screen & 1 & -- & -- & -- & -- & 0.000 & 5.000 & 0.000 & -- & 0.000 & 0.000 & 0.000 & 0.000 & 1.000 & 0.000 \\
+structured\_signal & trend\_seasonality & 60 & 5.000 & tseda\_without\_persistence\_screen & 1 & 0.120 & 0.298 & 2.448 & -- & 2.000 & 7.000 & 1.000 & 1.000 & 1.000 & 1.000 & 0.000 & 0.000 & 0.000 & 1.000 \\
+variance\_shift & variance\_shift & 60 & 5.000 & tseda\_without\_persistence\_screen & 1 & -- & 0.415 & 2.243 & 0.000 & 2.000 & 7.000 & 1.000 & 1.000 & 0.000 & 1.000 & 0.000 & 0.000 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}

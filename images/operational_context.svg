@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620">
+  <defs>
+    <style>
+      .title { font: 700 28px 'Arial'; fill: #1f2937; }
+      .label { font: 600 18px 'Arial'; fill: #1f2937; }
+      .small { font: 500 14px 'Arial'; fill: #374151; }
+      .node { fill: #f8fafc; stroke: #475569; stroke-width: 2; }
+      .source { fill: #eef6ff; stroke: #2563eb; stroke-width: 2; }
+      .util { fill: #ecfdf5; stroke: #059669; stroke-width: 2; }
+      .analysis { fill: #fff7ed; stroke: #f97316; stroke-width: 2; }
+      .output { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 2; }
+      .action { fill: #fef2f2; stroke: #ef4444; stroke-width: 2; }
+      .arrow { stroke: #475569; stroke-width: 2.5; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <text x="600" y="44" text-anchor="middle" class="title">Operational flow: from raw series to decision-ready signal understanding</text>
+
+  <rect x="40" y="100" width="180" height="90" rx="12" class="source"/>
+  <text x="130" y="138" text-anchor="middle" class="label">Applications</text>
+  <text x="130" y="164" text-anchor="middle" class="small">web, mobile, workflows</text>
+
+  <rect x="250" y="100" width="180" height="90" rx="12" class="source"/>
+  <text x="340" y="138" text-anchor="middle" class="label">Devices</text>
+  <text x="340" y="164" text-anchor="middle" class="small">sensors, machines</text>
+
+  <rect x="460" y="100" width="180" height="90" rx="12" class="source"/>
+  <text x="550" y="138" text-anchor="middle" class="label">Business systems</text>
+  <text x="550" y="164" text-anchor="middle" class="small">transactions, telemetry</text>
+
+  <rect x="670" y="100" width="180" height="90" rx="12" class="source"/>
+  <text x="760" y="138" text-anchor="middle" class="label">External feeds</text>
+  <text x="760" y="164" text-anchor="middle" class="small">APIs, vendors, partners</text>
+
+  <rect x="345" y="250" width="280" height="100" rx="16" class="util"/>
+  <text x="485" y="288" text-anchor="middle" class="label">Fetch, clean, normalize</text>
+  <text x="485" y="315" text-anchor="middle" class="small">data utility or operational pipeline</text>
+
+  <rect x="675" y="250" width="280" height="100" rx="16" class="analysis"/>
+  <text x="815" y="288" text-anchor="middle" class="label">Regularly sampled datasets</text>
+  <text x="815" y="315" text-anchor="middle" class="small">ready for time-series analysis</text>
+
+  <rect x="465" y="395" width="270" height="100" rx="16" class="analysis"/>
+  <text x="600" y="433" text-anchor="middle" class="label">tseda</text>
+  <text x="600" y="460" text-anchor="middle" class="small">structure, regime, persistence, diagnostics</text>
+
+  <rect x="220" y="395" width="180" height="100" rx="16" class="output"/>
+  <text x="310" y="433" text-anchor="middle" class="label">Plots</text>
+  <text x="310" y="460" text-anchor="middle" class="small">ACF, decomposition</text>
+
+  <rect x="760" y="395" width="220" height="100" rx="16" class="output"/>
+  <text x="870" y="433" text-anchor="middle" class="label">Knowledge graph</text>
+  <text x="870" y="460" text-anchor="middle" class="small">context and evidence trail</text>
+
+  <rect x="500" y="530" width="200" height="60" rx="12" class="action"/>
+  <text x="600" y="567" text-anchor="middle" class="label">Actionable insight</text>
+
+  <path d="M220,145 H250" class="arrow"/>
+  <path d="M430,145 H460" class="arrow"/>
+  <path d="M640,145 H670" class="arrow"/>
+
+  <path d="M130,190 L130,220 L485,220 L485,250" class="arrow"/>
+  <path d="M340,190 L340,220 L485,220" class="arrow"/>
+  <path d="M550,190 L550,220 L485,220" class="arrow"/>
+  <path d="M760,190 L760,220 L815,220 L815,250" class="arrow"/>
+
+  <path d="M625,350 L625,395" class="arrow"/>
+  <path d="M525,350 L525,395" class="arrow"/>
+  <path d="M485,495 L485,545 L500,545" class="arrow"/>
+  <path d="M715,495 L715,545 L700,545" class="arrow"/>
+
+  <path d="M485,395 L485,350 L310,350 L310,395" class="arrow"/>
+  <path d="M715,395 L715,350 L870,350 L870,395" class="arrow"/>
+
+  <path d="M815,350 L815,250" class="arrow"/>
+</svg>

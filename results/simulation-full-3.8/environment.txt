@@ -1,0 +1,6 @@
+python=Python 3.13.14
+distribution_tseda=4.0.0
+upstream_commit=69234a2cb289ecd76629dfc9b68a4dce3d95860c
+platform=Linux-7.0.0-48-generic-x86_64-with-glibc2.43
+batch_size=50
+rows=9000

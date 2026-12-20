@@ -1,0 +1,10 @@
+Run 20261214T054357Z-smoke-validation completed successfully.
+
+Please update the manuscript based on the completed simulation results in:
+- results/simulation-full-3.8/
+- results/frequency-trend-triage/
+- results/ar1-seasonality-triage/
+
+Use the evidence-first revision plan and reconcile only from verified outputs.
+Manifest: /home/rajiv/programming/tseda_pub_dev/results/simulation-runs/20261214T054357Z-smoke-validation/manifest.txt
+Log: /home/rajiv/programming/tseda_pub_dev/results/simulation-runs/20261214T054357Z-smoke-validation/run.log

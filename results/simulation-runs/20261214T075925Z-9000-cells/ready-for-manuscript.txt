@@ -1,0 +1,12 @@
+Run 20261214T075925Z-9000-cells completed successfully.
+
+Elapsed wall time: 02:44:32 (9872.926 seconds)
+
+Please update the manuscript based on the completed simulation results in:
+- results/simulation-full-3.8/
+- results/frequency-trend-triage/
+- results/ar1-seasonality-triage/
+
+Use the evidence-first revision plan and reconcile only from verified outputs.
+Manifest: /home/rajiv/programming/tseda_pub_dev/results/simulation-runs/20261214T075925Z-9000-cells/manifest.txt
+Log: /home/rajiv/programming/tseda_pub_dev/results/simulation-runs/20261214T075925Z-9000-cells/run.log

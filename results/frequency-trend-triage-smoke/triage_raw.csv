@@ -1,0 +1,11 @@
+case_id,structure,sample_length,period,snr,replication,seed,suitable,process_label,trend_group,seasonality_group,persistence_group,verified_period,nearest_period,period_relative_error,periodic_component_count,persistent_component_count,final_window,dw_in_range,trend_rmse,seasonality_rmse
+0,periodic_only,240,4.0,5.0,0,20261201,True,periodic,True,False,False,True,4.0,0.0,1,0,5,True,0.38646924770579627,0.8756966489461928
+1,periodic_only,240,7.0,5.0,0,20261202,True,periodic,True,True,False,True,7.0588235294117645,0.008403361344537785,2,0,7,True,0.06914183314129733,0.5289682408660585
+2,periodic_only,240,14.0,5.0,0,20261203,True,periodic,False,True,False,True,14.117647058823529,0.008403361344537785,1,0,14,True,0.0,0.4810653978941984
+3,periodic_only,240,28.0,5.0,0,20261204,True,periodic,False,True,False,True,26.666666666666668,0.047619047619047575,1,0,27,True,0.0,0.5006257608875796
+4,periodic_only,240,40.0,5.0,0,20261205,True,periodic,True,True,False,True,40.0,0.0,1,0,40,False,0.17623942393730968,0.5298970417378687
+5,trend_plus_periodic,240,4.0,5.0,0,20261206,True,periodic,True,False,False,True,4.0,0.0,1,0,10,True,0.41234758313918146,0.8932432985121095
+6,trend_plus_periodic,240,7.0,5.0,0,20261207,True,periodic,False,True,False,True,7.0588235294117645,0.008403361344537785,1,0,7,False,0.26672939400278867,0.5271202293508012
+7,trend_plus_periodic,240,14.0,5.0,0,20261208,True,periodic,False,True,False,True,14.117647058823529,0.008403361344537785,1,0,14,True,0.26735998307562725,0.5206222006169865
+8,trend_plus_periodic,240,28.0,5.0,0,20261209,True,periodic,True,True,False,True,26.666666666666668,0.047619047619047575,1,0,27,True,0.1623624441083663,0.5205606040057249
+9,trend_plus_periodic,240,40.0,5.0,0,20261210,True,periodic,False,True,False,True,40.0,0.0,1,0,40,True,0.2723768838651924,0.5260373984433095

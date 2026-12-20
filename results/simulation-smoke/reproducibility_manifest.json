@@ -1,0 +1,35 @@
+{
+  "benchmark_artifact_checksums": {},
+  "checksums": {
+    "benchmark_manifest": null,
+    "configuration": null,
+    "pyproject": "4cd11ff2ec628d319b7ac85e704855af43424e44b9a856d4f87b00e484d24681"
+  },
+  "command": [
+    "software/tseda/experiments/run_simulation_study.py",
+    "--replications",
+    "1",
+    "--sample-lengths",
+    "60",
+    "--snr-levels",
+    "5",
+    "--workers",
+    "1",
+    "--max-cells",
+    "50",
+    "--restart",
+    "--output-dir",
+    "results/simulation-smoke"
+  ],
+  "git_revision": "unknown",
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "python_version": "3.13.14",
+  "replications": 1,
+  "sample_lengths": [
+    60
+  ],
+  "snr_levels": [
+    5.0
+  ],
+  "tseda_release": "4.0.0"
+}

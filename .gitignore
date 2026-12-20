@@ -1,0 +1,76 @@
+# Private editorial correspondence and project-management artifacts
+cov_letter_prep.md
+cover_letter*
+correspondence/
+editor_communications/
+work_to_be_done.md
+copilot_init.md
+change_request_spec.md
+problem_report_simulation.md
+kmds.log
+
+# Keep the paper source and generated publication artifacts out of the public repository.
+paper/
+
+# Package source snapshot
+# The package provenance and commit are identified in reproducibility.md.
+.git-tseda-backup/
+
+# Python environments, caches, and test output
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local environment and credentials
+.env
+.env.*
+*.key
+*.pem
+rajiv_github_key
+rajiv_github_key.pub
+
+# LaTeX and PDF build intermediates
+*.aux
+*.bbl
+*.blg
+*.bcf
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+/arxiv/*.pdf
+/paper/*.pdf
+/paper/covering_letter/*.pdf
+
+
+# Generated packaging or archive workspaces
+submission/
+submission-build/
+archive-build/
+dist/
+build/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Local temporary files
+*.tmp
+*.bak

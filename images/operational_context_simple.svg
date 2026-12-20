@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="620" viewBox="0 0 1180 620">
+  <defs>
+    <style>
+      .title { font: 700 28px 'Arial'; fill: #1f2937; }
+      .label { font: 600 20px 'Arial'; fill: #1f2937; }
+      .small { font: 500 14px 'Arial'; fill: #374151; }
+      .box { fill: #f8fafc; stroke: #475569; stroke-width: 2; }
+      .source { fill: #eef6ff; stroke: #2563eb; stroke-width: 2; }
+      .analysis { fill: #fff7ed; stroke: #f97316; stroke-width: 2; }
+      .outcome { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 2; }
+      .callout { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .arrow { stroke: #475569; stroke-width: 2.5; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <text x="550" y="42" text-anchor="middle" class="title">Operational flow for tseda</text>
+
+  <rect x="60" y="120" width="180" height="80" rx="12" class="source"/>
+  <text x="150" y="155" text-anchor="middle" class="label">Source systems</text>
+  <text x="150" y="176" text-anchor="middle" class="small">apps, sensors, devices</text>
+
+  <rect x="320" y="120" width="200" height="80" rx="12" class="box"/>
+  <text x="420" y="155" text-anchor="middle" class="label">Fetch and clean</text>
+  <text x="420" y="176" text-anchor="middle" class="small">data utility or pipeline</text>
+
+  <rect x="610" y="120" width="210" height="80" rx="12" class="analysis"/>
+  <text x="715" y="155" text-anchor="middle" class="label">Regular data</text>
+  <text x="715" y="176" text-anchor="middle" class="small">ready for analysis</text>
+
+  <rect x="900" y="120" width="150" height="80" rx="12" class="outcome"/>
+  <text x="975" y="155" text-anchor="middle" class="label">tseda</text>
+  <text x="975" y="176" text-anchor="middle" class="small">assess and decide</text>
+
+  <path d="M240,160 H320" class="arrow"/>
+  <path d="M520,160 H610" class="arrow"/>
+  <path d="M820,160 H900" class="arrow"/>
+
+  <rect x="820" y="300" width="210" height="90" rx="12" class="callout"/>
+  <text x="925" y="333" text-anchor="middle" class="label">Key outputs</text>
+  <text x="925" y="358" text-anchor="middle" class="small">plots, diagnostics, evidence</text>
+
+  <rect x="500" y="430" width="270" height="110" rx="12" class="callout"/>
+  <text x="635" y="467" text-anchor="middle" class="label">Decision-ready signal</text>
+  <text x="635" y="495" text-anchor="middle" class="small">proceed, stop, or qualify</text>
+
+  <path d="M975,200 L975,270 L925,270 L925,300" class="arrow"/>
+  <path d="M975,200 L975,390 L635,390 L635,430" class="arrow"/>
+
+  <text x="430" y="245" text-anchor="middle" class="small" fill="#0f172a">clean and normalize</text>
+  <text x="710" y="285" text-anchor="middle" class="small" fill="#0f172a">assess regime, process, and evidence</text>
+  <text x="635" y="570" text-anchor="middle" class="small" fill="#0f172a">actionable next step</text>
+</svg>

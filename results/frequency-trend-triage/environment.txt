@@ -1,0 +1,13 @@
+study=frequency_trend_triage
+python=Python 3.13.14
+distribution_tseda=3.4
+upstream_commit=f4f253f1b3534478a1d0a71cd39e96c4f3fa7825
+platform=Linux-7.0.0-44-generic-x86_64-with-glibc2.43
+sample_length=240
+periods=4,7,14,28,40
+snr=5
+replications_per_cell=100
+structures=periodic_only,trend_plus_periodic
+cases=1000
+workers=1
+batch_size=25

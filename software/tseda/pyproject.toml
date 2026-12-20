@@ -1,0 +1,85 @@
+[project]
+name = "tseda"
+version = "5.1.1"
+description = "A package for exploration of regularly sampled time series."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [
+  { name = "Rajiv Sambasivan" },
+]
+keywords = ["time-series", "ssa", "dash", "analytics", "decomposition"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Operating System :: OS Independent",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+  "dash>=4.1.0",
+  "dash-ag-grid>=31.3.1",
+  "dash-bootstrap-components>=2.0.4",
+  "kaggle>=2.0.0",
+  "kdepy>=1.1.12",
+  "kmds>=0.3.1",
+  "importlib-resources>=6.5.2",
+  "matplotlib>=3.10.8",
+  "numpy>=2.4.0",
+  "owlready2>=0.46",
+  "pandas>=2.3.3",
+  "plotly>=6.5.0",
+  "python-dotenv>=1.2.1",
+  "pyyaml>=6.0",
+  "ruptures>=1.1.10",
+  "scipy<1.16.0",
+  "ssalib>=0.1.3",
+  "statsmodels>=0.14.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/rajivsam/tseda"
+Repository = "https://github.com/rajivsam/tseda"
+Documentation = "https://tseda.readthedocs.io"
+Issues = "https://github.com/rajivsam/tseda/issues"
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2",
+  "pytest>=8.0",
+  "pytest-cov>=7.0.0",
+  "twine>=5.0",
+]
+docs = [
+  "sphinx>=8.0",
+  "furo>=2024.8.6",
+  "myst-parser>=3.0",
+  "sphinx-copybutton>=0.5",
+]
+
+[project.scripts]
+tseda = "tseda.user_interface.ts_analyze_ui:main"
+bump-version = "tseda.bump_version:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not publication'"
+markers = [
+  "publication: publication-only benchmarks and simulation studies",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["tseda*"]
+
+[tool.setuptools.package-data]
+tseda = [
+  "config/*.yaml",
+  "data/*.csv",
+  "images/*",
+  "AGENTS.md",
+]

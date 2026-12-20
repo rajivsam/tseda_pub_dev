@@ -1,0 +1,29 @@
+{
+  "command": [
+    "/home/rajiv/programming/tseda_pub_dev/simulation/run_process_screening.py",
+    "--runs-per-cell",
+    "10",
+    "--batch-size",
+    "50",
+    "--output-dir",
+    "/home/rajiv/programming/tseda_pub_dev/results/process-screening-5.0.0-runs10"
+  ],
+  "edge_periodic_cases": "excluded",
+  "embedded_checkout_commit": "69234a2cb289ecd76629dfc9b68a4dce3d95860c",
+  "master_seed": 20261126,
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "python": "3.13.14",
+  "runs_per_cell": 10,
+  "sample_lengths": [
+    60,
+    150,
+    400
+  ],
+  "snr_levels": [
+    2.0,
+    5.0,
+    10.0
+  ],
+  "tseda_distribution": "5.0.0",
+  "tseda_module": "5.0.0"
+}
