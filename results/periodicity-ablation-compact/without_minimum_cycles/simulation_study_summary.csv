@@ -1,5 +1,0 @@
-scenario,subtype,sample_length,snr,method,replications,trend_rmse_mean,seasonality_rmse_mean,durbin_watson_mean,change_point_location_error_mean,detected_change_point_count_mean,window_mean,suitable_rate,dw_converged_rate,detected_trend_rate,detected_seasonality_rate,false_positive_trend_rate,false_positive_seasonality_rate,change_point_hit_rate,verified_period_rate
-cold_start,short_terminal_regime,60,5.0,tseda_without_minimum_cycles,20,0.16273314886094642,0.2690241134911431,3.205959916145945,,0.3,4.7,0.3,0.0,0.25,0.3,0.0,0.0,0.8,0.3
-null_control,ar1,60,,tseda_without_minimum_cycles,20,,,0.779001427890903,,0.15,5.9,0.1,0.0,0.0,0.05,0.0,0.05,0.9,0.1
-structured_signal,trend_seasonality,60,5.0,tseda_without_minimum_cycles,20,0.1060680126189422,0.2046172524215346,2.5562792504301797,,0.6,7.0,1.0,0.5,0.7,1.0,0.0,0.0,0.55,1.0
-variance_shift,variance_shift,60,5.0,tseda_without_minimum_cycles,20,0.1219764389001829,0.2668097120876573,2.6376980088458386,1.5,1.5,7.0,1.0,0.35,0.6,1.0,0.0,0.0,0.95,1.0

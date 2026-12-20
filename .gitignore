@@ -12,6 +12,15 @@ kmds.log
 # Keep the paper source and generated publication artifacts out of the public repository.
 paper/
 
+# Generated simulation and study artifacts
+/simulation/
+/results/simulation*/
+/results/process-screening*/
+/results/periodicity-ablation*/
+/results/sensitivity*/
+/results/*-triage*/
+/results/*triage*/
+
 # Package source snapshot
 # The package provenance and commit are identified in reproducibility.md.
 .git-tseda-backup/

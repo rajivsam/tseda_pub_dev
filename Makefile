@@ -1,4 +1,4 @@
-.PHONY: manuscript clean-manuscript covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 reproduce-submission
+.PHONY: manuscript clean-manuscript covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 reproduce-submission check-submission-size
 
 UPSTREAM := software/tseda
 SAMPLE_LENGTH ?= 200
@@ -73,6 +73,9 @@ sensitivity-analysis-rerun:
 
 reproduce-submission:
 	bash software/tseda/experiments/reproduce_submission.sh --all
+
+check-submission-size:
+	python3 scripts/check_submission_size.py
 
 checksums:
 	sha256sum pyproject.toml uv.lock \

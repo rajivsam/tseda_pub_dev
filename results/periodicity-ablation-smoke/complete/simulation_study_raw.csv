@@ -1,5 +1,0 @@
-scenario,subtype,sample_length,snr,replication,method,suitable,window,trend_rmse,seasonality_rmse,durbin_watson,dw_converged,verified_period,detected_trend,detected_seasonality,false_positive_trend,false_positive_seasonality,change_point_hit,change_point_location_error,detected_change_point_count
-null_control,ar1,60,,0,tseda,False,5,,,,,False,False,False,False,False,True,,0
-structured_signal,trend_seasonality,60,5.0,0,tseda,True,7,0.12005092895610978,0.2975898409023,2.4484512124314155,True,True,True,True,False,False,False,,2
-cold_start,short_terminal_regime,60,5.0,0,tseda,False,5,,,,,False,False,False,False,False,True,,0
-variance_shift,variance_shift,60,5.0,0,tseda,True,7,,0.4152311916691029,2.2434009773315506,True,True,False,True,False,False,True,0.0,2
