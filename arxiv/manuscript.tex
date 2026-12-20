@@ -729,30 +729,33 @@ the Notebook API.
 
 \subsection{Reproducibility}\label{reproducibility}
 
-The software source, MIT license, dependency metadata, bundled data, tests,
-algorithm documentation, experiment runners, and publication Make targets are
-retained in the submission archive. Full reproduction requires the complete
-source, dependency lockfile, installed environment, package and source commit,
-seed and generator specifications, generated outputs, and checksum manifests.
-The package requires Python 3.12 or later and records numerical dependencies in
-\texttt{software/tseda/pyproject.toml} and \texttt{software/tseda/uv.lock}.
+The submitted software environment is specified by Python 3.12 or later,
+\texttt{software/tseda/pyproject.toml}, and the frozen package dependencies in
+\texttt{software/tseda/uv.lock}. The source, bundled data, tests, algorithm
+documentation, and experiment runners are retained together so that the reported
+analyses can be repeated from a single repository snapshot. Checksum manifests
+provide integrity checks for package dependencies, benchmark inputs, and
+generated study artifacts.
 
-The package test suite is launched with \texttt{make test-tseda}. The
-real-world benchmark and SSA/STL/MSTL comparison are launched with
+The package test suite is run with \texttt{make test-tseda}. The real-world
+benchmark and SSA/STL/MSTL comparison are run with
 \texttt{make real-world-benchmark} and
-\texttt{make real-world-comparison}; process screening is launched with
-\texttt{make process-screening-5}; the persistence-cutoff sensitivity is
-launched with \texttt{make sensitivity-analysis}. The staged
-\texttt{make reproduce-submission} target runs the package, real-world benchmark,
-comparison, and process-screening stages according to the selected scripts.
-Sensitivity studies are invoked separately and should not be inferred from a
-single package test run.
+\texttt{make real-world-comparison}; process screening is run with
+\texttt{make process-screening-5}; and persistence-cutoff sensitivity is run with
+\texttt{make sensitivity-analysis}. The staged \texttt{make reproduce-submission}
+target executes the package, real-world benchmark, process-screening, sensitivity,
+and comparison stages according to the selected scripts. In particular, the
+sensitivity study uses
+\texttt{software/tseda/experiments/run\_sensitivity\_analysis.py} and records
+paired raw, summary, confirmation, and report artifacts under
+\texttt{results/sensitivity/}.
 
-These runners reproduce the submitted \pkg{tseda} 5.1.1 software evidence and
-record package, module, checkout, Python, platform, seed, and output metadata.
-Reproduction claims cite the runner and artifact directory that supports each
-reported study rather than combining simulation, sensitivity, real-world, and
-comparison evidence into a single unsupported package-level claim.
+Each runner records package and source provenance, Python and platform metadata,
+seed streams, effective settings, commands, and output locations alongside the
+raw and summarized results. Reproduction claims therefore refer to the specific
+runner and artifact directory supporting each study rather than combining
+package tests, simulation, sensitivity, real-world, and comparison evidence into
+an unsupported package-level claim.
 
 \section{Simulation Studies of tseda}\label{simulation-studies-of-tseda}
 
@@ -800,10 +803,11 @@ data-generating mechanism.
 
 \subsection{Design}\label{design}
 
-Held-out validation freezes \pkg{tseda} 5.1.1 and the package environment.
-Every case uses full-series analysis. The study has configurable replication
-counts; the default is 100 independent replications per generator cell. The
-run count, batch size, seed stream, and output directory are configurable.
+All software versions, configuration thresholds, simulation cells, and
+replication counts were fixed prior to held-out validation. Every case uses
+full-series analysis. The default design uses 100 independent replications per
+generator cell, while the run count, batch size, seed stream, and output
+directory remain configurable.
 
 The sample lengths are \(N \in \{60,150,400,1000,2000\}\). Structured signals
 with additive noise use SNR values 2, 5, and 10. The matrix includes white
@@ -813,8 +817,8 @@ indeterminate or out-of-calibration evidence rather than a fixed route);
 high-persistence AR $\phi=0.8,0.9,0.95$; positive MA boundary
 values $\theta=0.5,0.6,0.8$; random walks; drifted random walks; trend-only
 signals; trend plus period 7; and trend or seasonality mixed with stationary
-$\mathrm{AR}(1)$ innovations. The exact Cartesian cell list and replication
-count are frozen before held-out validation.
+$\mathrm{AR}(1)$ innovations. The Cartesian cell list and replication count
+were fixed before held-out validation.
 
 For deterministic signal \(s_t\), additive Gaussian noise is generated with
 
@@ -1357,7 +1361,7 @@ persistence-dominated behavior.
 
 The proposed procedure was calibrated through controlled simulation studies and
 then applied to 10 curated real-world datasets. The simulation results show that
-structure recognition is the workflow's strongest operating task: 94.30% of
+structure recognition is the workflow's strongest operating task: 94.30\% of
 structure cases were routed to structure in held-out evaluation. The benchmark
 results provide an additional check across 10 curated series. Discrimination
 between noise and stochastic persistence is less accurate and is not the primary
@@ -1451,8 +1455,9 @@ Analysts should repeat the paired test with their own representative cases.
 \item The configuration is open and the effective settings are retained in each
 evidence record. If behavior differs from an application requirement, the analyst
 should identify the governing parameter, inspect the implementation, and perform
-sensitivity analysis. If parameter changes cannot achieve the required behavior,
-the behavior's interface or implementation may need to be changed explicitly.
+sensitivity analysis. When threshold adjustments alone do not satisfy domain
+constraints, analysts can modify or extend the underlying diagnostic rules
+directly through the open configuration.
 
 \item The staged interface gives the analyst evidence at successive points in
 the workflow. Initial ACF and PACF plots and process-assessment diagnostics
@@ -1608,38 +1613,6 @@ correlation between a series and its earlier lags. The partial
 autocorrelation function (PACF) summarizes the additional correlation at
 each lag after intervening lags are accounted for.
 \end{description}
-
-\section{Reproduction and
-verification}\label{reproduction-and-verification}
-
-The submitted 5.1.1 package snapshot is reproduced from
-\texttt{software/tseda/}. Evaluators should clone the immutable
-\texttt{v1.0.1-submission} tag from
-\url{https://github.com/rajivsam/tseda\_pub\_dev}, rather than relying on a
-moving branch. From the repository root, install the locked Python
-3.13 environment with \texttt{uv sync --frozen --python 3.13}, verify the
-package source with \texttt{make test-tseda}, and run the manuscript studies
-with \texttt{make process-screening-5}, \texttt{make real-world-benchmark},
-\texttt{make sensitivity-analysis}, and \texttt{make real-world-comparison}.
-These targets run the simulation, 10-series real-world benchmark, paired
-persistence-cutoff sensitivity, and SSA/STL/MSTL cross-method comparison,
-respectively. The complete evaluator sequence is retained in
-\texttt{reproducibility.md}: package verification, the low-count or full
-process-screening simulation, the low-count or full persistence sensitivity
-study, the 10-series real-world benchmark, and the SSA/STL/MSTL cross-method
-comparison.
-
-The staged reproducibility entry point is
-\texttt{software/tseda/experiments/reproduce\_submission.sh --all}. It executes
-the package tests and all four reported studies: process screening, sensitivity,
-real-world benchmarking, and STL/MSTL cross-method comparison. Individual stages
-can be run with the corresponding flags. Script, package, environment,
-seed, command, raw-output, summary, report, and checksum provenance is retained
-under \texttt{software/tseda/}, \texttt{results/}, and
-\texttt{reproducibility.md}. The sensitivity runner starts from an empty
-\texttt{results/sensitivity/} directory and writes paired raw, summary,
-confirmation, and report artifacts. Cross-method output is written under
-\texttt{results/real-world-benchmark/}.
 
 \section*{Declarations}
 
