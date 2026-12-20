@@ -3,8 +3,19 @@
 ## Public reproduction quick start
 
 This repository contains the publication materials and the submitted `tseda`
-5.1.1 source snapshot. Run all commands from the repository root on Linux or
-WSL. Python 3.13 and `uv` 0.12 or later are required.
+5.1.1 source snapshot. Use the immutable submission tag, not the moving
+`master` branch:
+
+```bash
+mkdir tseda-evaluation
+cd tseda-evaluation
+git clone --branch v1.0.0-submission --depth 1 \
+  https://github.com/rajivsam/tseda_pub_dev.git
+cd tseda_pub_dev
+```
+
+Run all commands from the repository root on Linux or WSL. Python 3.13 and
+`uv` 0.12 or later are required.
 
 ```bash
 uv sync --frozen --python 3.13

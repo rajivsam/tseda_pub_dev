@@ -1613,7 +1613,10 @@ each lag after intervening lags are accounted for.
 verification}\label{reproduction-and-verification}
 
 The submitted 5.1.1 package snapshot is reproduced from
-\texttt{software/tseda/}. From the repository root, install the locked Python
+\texttt{software/tseda/}. Evaluators should clone the immutable
+\texttt{v1.0.0-submission} tag from
+\url{https://github.com/rajivsam/tseda\_pub\_dev}, rather than relying on a
+moving branch. From the repository root, install the locked Python
 3.13 environment with \texttt{uv sync --frozen --python 3.13}, verify the
 package source with \texttt{make test-tseda}, and run the manuscript studies
 with \texttt{make process-screening-5}, \texttt{make real-world-benchmark},
