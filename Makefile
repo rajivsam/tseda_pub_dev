@@ -1,4 +1,4 @@
-.PHONY: manuscript clean-manuscript covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 reproduce-submission check-submission-size
+.PHONY: manuscript clean-manuscript covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 process-screening-smoke reproduce-submission check-submission-size
 
 UPSTREAM := software/tseda
 SAMPLE_LENGTH ?= 200
@@ -49,6 +49,13 @@ process-screening-5:
 	SEED_STREAM=$(PROCESS_SCREENING_SEED) \
 	RUNS_PER_CELL=$(PROCESS_SCREENING_RUNS) \
 	BATCH_SIZE=$(PROCESS_SCREENING_BATCH) \
+	bash $(UPSTREAM)/experiments/run_process_assessment_study.sh
+
+process-screening-smoke:
+	OUTPUT_DIR=results/process-screening-smoke \
+	SEED_STREAM=validation_seed_stream \
+	RUNS_PER_CELL=1 \
+	BATCH_SIZE=1 \
 	bash $(UPSTREAM)/experiments/run_process_assessment_study.sh
 
 real-world-benchmark:

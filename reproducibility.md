@@ -9,7 +9,7 @@ This repository contains the publication materials and the submitted `tseda`
 ```bash
 mkdir tseda-evaluation
 cd tseda-evaluation
-git clone --branch v1.0.0-submission --depth 1 \
+git clone --branch v1.0.1-submission --depth 1 \
   https://github.com/rajivsam/tseda_pub_dev.git
 cd tseda_pub_dev
 ```
@@ -20,21 +20,79 @@ Run all commands from the repository root on Linux or WSL. Python 3.13 and
 ```bash
 uv sync --frozen --python 3.13
 make test-tseda
+```
+
+### 1. Simulation process-screening study
+
+Run the 25,500-series reported study:
+
+```bash
 make process-screening-5
-make real-world-benchmark
+```
+
+The runner is
+`software/tseda/experiments/run_process_assessment_study.sh`. It writes route
+counts, summary reports, environment data, and raw rows under
+`results/process-screening-validation/`. For a low-count execution check, use:
+
+```bash
+make process-screening-smoke
+```
+
+This uses one replication per frozen generator cell and writes to
+`results/process-screening-smoke/`; it does not replace the reported full study.
+
+### 2. Persistence-cutoff sensitivity study
+
+Run the paired 200-replicate-per-DGP study reported in the manuscript:
+
+```bash
 make sensitivity-analysis
+```
+
+The runner is
+`software/tseda/experiments/run_sensitivity_analysis.sh`. It clears and writes
+raw, summary, confirmation, and report artifacts under `results/sensitivity/`.
+For a low-count execution check:
+
+```bash
+make sensitivity-analysis-smoke
+```
+
+### 3. Real-world dataset benchmark
+
+Run the 10-series benchmark:
+
+```bash
+make real-world-benchmark
+```
+
+This invokes
+`software/tseda/experiments/run_real_world_benchmark.sh`, which runs the
+bundled-dataset tests and packages benchmark reports under
+`results/real-world-benchmark/`.
+
+### 4. STL and MSTL cross-validation
+
+Run the SSA/STL/MSTL reconstruction comparison:
+
+```bash
 make real-world-comparison
 ```
 
-The five commands verify the package and reproduce the manuscript studies:
+This invokes
+`software/tseda/experiments/run_real_world_comparison.sh` and writes
+`cross_method_variance_comparison.csv` and
+`cross_method_variance_comparison.md` under
+`results/real-world-benchmark/`.
 
-| Study | Command | Primary output |
-|---|---|---|
-| Package verification | `make test-tseda` | Package pytest suite |
-| Synthetic process routing | `make process-screening-5` | `results/process-screening-validation/` |
-| 10-series real-world benchmark | `make real-world-benchmark` | `results/real-world-benchmark/` |
-| Persistence-cutoff sensitivity | `make sensitivity-analysis` | `results/sensitivity/` |
-| SSA/STL/MSTL comparison | `make real-world-comparison` | `results/real-world-benchmark/cross_method_variance_comparison.*` |
+| Study | Full command | Verification or smoke command | Primary output |
+|---|---|---|---|
+| Package verification | `make test-tseda` | Same | Package pytest suite |
+| Synthetic process routing | `make process-screening-5` | `make process-screening-smoke` | `results/process-screening-validation/` |
+| Persistence-cutoff sensitivity | `make sensitivity-analysis` | `make sensitivity-analysis-smoke` | `results/sensitivity/` |
+| 10-series real-world benchmark | `make real-world-benchmark` | Package benchmark test | `results/real-world-benchmark/` |
+| SSA/STL/MSTL comparison | `make real-world-comparison` | Package comparison test | `results/real-world-benchmark/cross_method_variance_comparison.*` |
 
 To run the staged package, benchmark, and simulation entry point:
 
@@ -42,10 +100,10 @@ To run the staged package, benchmark, and simulation entry point:
 bash software/tseda/experiments/reproduce_submission.sh --all
 ```
 
-The staged runner does not execute the sensitivity or cross-method targets.
-Run those separately as shown above. The result directories contain raw rows,
-summaries, reports, environment records, and checksums where supplied by the
-runner.
+The staged runner with no options executes all five stages. Run individual
+stages with `--software`, `--real-world`, `--simulation`, `--sensitivity`, or
+`--comparison`. The result directories contain raw rows, summaries, reports,
+environment records, and checksums where supplied by the runner.
 
 
 ## Purpose and scope
