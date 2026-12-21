@@ -3,7 +3,7 @@
   \documentclass{article}
   \usepackage{arxiv}
 \else
-  \documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+  \documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}
 \fi
 
 \usepackage[utf8]{inputenc}
@@ -40,7 +40,7 @@
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 
-\graphicspath{{images/}}
+\graphicspath{{./}}
 
 \newcommand{\manuscriptabstract}{%
 Finding smooth variance components is a common step in time-series analysis.
@@ -60,7 +60,9 @@ documented, domain-supported, or prespecified; the agreement results measure
 benchmark agreement rather than universal process-identification accuracy.
 The simulations cover edge cases and application-specific calibration. Their
 results establish operating characteristics, not a universal threshold or
-process-class probability.
+process-class probability. The framework is intended as a transparent decision
+support tool that makes assumptions, evidence quality, and recommended next
+actions explicit for applied analysts.
 }
 
 \ifdefined\ARXIVBUILD
@@ -117,7 +119,7 @@ It assesses whether smooth structure is supported and facilitates a principled a
 
 \begin{figure}
 \centering
-\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio,alt={Motivating proceed and stop comparison.}]{images/worked_proceed_stop.png}
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio,alt={Motivating proceed and stop comparison.}]{Fig1.png}
 \caption{Motivating proceed and stop comparison.}
 \end{figure}
 
@@ -371,7 +373,7 @@ the process-assessment reference \citep{tseda2026}.
 
 \begin{figure}
 \centering
-\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio,alt={Evidence-based workflow from ordered input to decision.}]{images/process_decision_workflow.png}
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio,alt={Evidence-based workflow from ordered input to decision.}]{Fig2.png}
 \caption{Evidence-based workflow from ordered input to decision.}
 \end{figure}
 
@@ -481,6 +483,7 @@ that are not assigned to \code{Seasonality} are provisional trend
 components.
 
 \medskip
+\pagebreak
 \noindent\textbf{Residual and persistence diagnostics:}
 
 After trend and seasonality are characterized, the remaining work is residual
@@ -531,23 +534,21 @@ or distribution behavior matter for the use case.
 
 The final regime must contain enough observations for the selected cadence:
 
-\begin{longtable}[]{@{}lr@{}}
-\caption{Cadence-aware minimum length for the active regime.}\tabularnewline
-\toprule\noalign{}
+\begin{table}[htbp]
+\centering
+\caption{Cadence-aware minimum length for the active regime.}
+\small
+\begin{tabular}{lr}
+\toprule
 Cadence & Minimum final-regime length \\
-\midrule\noalign{}
-\endfirsthead
-\toprule\noalign{}
-Cadence & Minimum final-regime length \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Weekly or monthly & 12 observations \\
 Daily & 90 observations \\
 Hourly & 504 observations \\
 Sub-hourly & At least one day of observations \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 
 If the final PELT segment is too short, \pkg{tseda} expands backward.
 Exponentially decreasing weights give recent observations greater influence.
@@ -655,11 +656,13 @@ auditability}\label{software-design-and-auditability}
 The submitted package is \pkg{tseda} 5.1.1, distributed under the MIT license
 and supporting Python 3.12 or later. Its source, package metadata, dependency
 lockfile, bundled data, tests, and executable experiment runners are retained
-under \texttt{software/tseda/}.
+under \texttt{software/tseda/}. This location is intentional: it is the package
+root of the supplementary bundle, and the implementation itself is under
+\texttt{software/tseda/src/tseda/} rather than a publication-root \texttt{src/tseda/}.
 
 \begin{figure}
 \centering
-\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio,alt={Operational flow from source system to decision-ready signal.}]{images/operational_context_simple.pdf}
+\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio,alt={Operational flow from source system to decision-ready signal.}]{Fig3.pdf}
 \caption{Operational flow from source system to decision-ready signal.}
 \end{figure}
 
@@ -733,7 +736,9 @@ The submitted software environment is specified by Python 3.12 or later,
 \texttt{software/tseda/pyproject.toml}, and the frozen package dependencies in
 \texttt{software/tseda/uv.lock}. The source, bundled data, tests, algorithm
 documentation, and experiment runners are retained together so that the reported
-analyses can be repeated from a single repository snapshot. Checksum manifests
+analyses can be repeated from a single repository snapshot. The publication
+bundle and manuscript sources are retained in the tagged
+\texttt{tseda\_pub\_dev} snapshot \citep{tseda_pub_dev2026}. Checksum manifests
 provide integrity checks for package dependencies, benchmark inputs, and
 generated study artifacts.
 
@@ -1092,45 +1097,16 @@ literature used to establish their process classes and periods.
 Finally, we performed change-point analysis on these series. The results are
 discussed in Section~\ref{active-regime-qualifications}.
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1875}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1875}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1875}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1875}}@{}}
+\begin{table}[htbp]
+\centering
 \caption{Real-world benchmark provenance. Source details that are not
 retained in the local benchmark artifacts are left explicit rather than
-inferred.}\label{tab:benchmark-provenance}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Dataset
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Source / coverage
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-Observations
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Preprocessing
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Expectation / reference basis
-\end{minipage} \\
-\midrule\noalign{}
-\endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Dataset
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Source / coverage
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-Observations
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Preprocessing
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Expectation / reference basis
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+inferred.}\label{tab:benchmark-provenance}
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}p{0.16\linewidth}p{0.23\linewidth}p{0.12\linewidth}p{0.17\linewidth}p{0.24\linewidth}@{}}
+\toprule
+Dataset & Source / coverage & Observations & Preprocessing & Expectation / reference basis \\
+\midrule
 coffee prices & Benchmark CSV; source not retained in artifact; 1990-01
 to 2025-06 & 426 monthly & None reported & Persistence; prespecified
 financial-series expectation \\
@@ -1157,73 +1133,45 @@ monthly & None reported & Period 132; solar-cycle reference \\
 U.S. consumption & FPP3-derived local series; 1960-01 to 2016-07 & 227
 quarterly & None reported & Stationary irregular; prespecified
 expectation \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
 
 \subsection{Process classification and period
 discovery}\label{process-classification-and-period-discovery}
 
-\begin{longtable}[]{@{}lr@{}}
-\caption{Headline outcomes across the selected real-world benchmark.}\tabularnewline
-\toprule\noalign{}
+\begin{table}[htbp]
+\centering
+\caption{Headline outcomes across the selected real-world benchmark.}
+\small
+\begin{tabular}{lr}
+\toprule
 Observed outcome & Count \\
-\midrule\noalign{}
-\endfirsthead
-\toprule\noalign{}
-Observed outcome & Count \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Agreement with prespecified full-series expectations & 10/10 \\
 Documented benchmark periods recovered & 6/6 \\
 Persistent series stopped & 2/2 \\
 Periodic datasets in cross-method variance table & 6/6 \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begingroup\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}[]{@{}
+\begin{table}[htbp]
+\centering
+\caption{Real-world process classifications and recovered
+periods.}\label{tab:benchmark-results}
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1900}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1900}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}@{}}
-\caption{Real-world process classifications and recovered
-periods.}\label{tab:benchmark-results}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Dataset
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Expected process
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Produced full process
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-Expected period
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-Produced period
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Comparison
-\end{minipage} \\
-\midrule\noalign{}
-\endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Dataset
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Expected process
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Produced full process
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-Expected period
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-Produced period
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Comparison
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\toprule
+Dataset & Expected process & Produced full process & Expected period & Produced period & Comparison \\
+\midrule
 coffee prices & stochastic persistence & stochastic persistence & --- &
 --- & Matches \\
 biomass power generation & deterministic trend & deterministic trend &
@@ -1240,7 +1188,9 @@ sunspot monthly area & periodic & periodic & 132.00 & 131.46 &
 Matches \\
 U.S. consumption & stationary irregular & stationary irregular & --- &
 --- & Matches \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 \endgroup
 
 Coffee and GOOG prices illustrate the stop case. Both can yield visually
@@ -1614,7 +1564,7 @@ autocorrelation function (PACF) summarizes the additional correlation at
 each lag after intervening lags are accounted for.
 \end{description}
 
-\section*{Declarations}
+\section*{Statements and Declarations}
 
 \textbf{Funding}: The author did not receive support from any organization for the submitted work.
 
@@ -1622,16 +1572,17 @@ each lag after intervening lags are accounted for.
 
 \textbf{Author Contributions}: Rajiv Sambasivan is the sole author and performed all conceptualization, methodology, software development, validation, and manuscript preparation.
 
-\textbf{Data Availability}: The authors confirm that the data supporting the findings of this study are
+\textbf{Data Availability}: The author confirms that the data supporting the findings of this study are
 available within the article and its supplementary materials. The submission
 materials include the synthetic-study raw outputs and summaries, locally
 retained benchmark artifacts and results, package source metadata, dataset
 provenance, environment records, reproduction commands, and checksums
-required to reproduce the reported analyses. For benchmark series whose
+required to reproduce the reported analyses. The publication reproducibility
+bundle is in \texttt{tseda\_pub\_dev} \citep{tseda_pub_dev2026}. For benchmark series whose
 original source cannot be recovered, the corresponding local benchmark artifact
 is identified as the evaluation input.
 
-\textbf{Code Availability}: The \texttt{tseda} 5.1.1 source code, tests, benchmark scripts, and reproducibility runners are openly available under the MIT License at \url{https://github.com/rajivsam/tseda} (commit \(\texttt{3f0895054d1cf1ff2122d4aa91d3e2ebc370d01e}\)).
+\textbf{Code Availability}: The \texttt{tseda} 5.1.1 source code, tests, benchmark scripts, and reproducibility runners are openly available under the MIT License at \url{https://github.com/rajivsam/tseda} (commit \(\texttt{3f0895054d1cf1ff2122d4aa91d3e2ebc370d01e}\)). The manuscript, \texttt{Makefile}, evidence results, real-world inputs, and submission bundle are retained at \url{https://github.com/rajivsam/tseda_pub_dev}, tagged \texttt{v1.0.1-submission} at commit \(\texttt{3bf2ed23d92d0b5083cdccc7c535c24102b38614}\).
 
 \ifdefined\ARXIVBUILD
   \bibliographystyle{unsrtnat}

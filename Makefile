@@ -27,9 +27,9 @@ clean-arxiv:
 arxiv: clean-arxiv
 	mkdir -p arxiv/images
 	cp paper/references.bib arxiv/references.bib
-	cp images/worked_proceed_stop.png images/process_decision_workflow.png images/operational_context_simple.pdf arxiv/images/
+	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf arxiv/
 	printf '\\def\\ARXIVBUILD{1}\n' > arxiv/manuscript.tex.tmp
-	perl -0pe 's|\\graphicspath\{\{\\\.\./images/\}\}|\\graphicspath{{images/}}|g; s|\.\./images/|images/|g' paper/manuscript.tex >> arxiv/manuscript.tex.tmp
+	perl -0pe 's|\\graphicspath\{\{\\\./\}\}|\\graphicspath{{./}}|g' paper/manuscript.tex >> arxiv/manuscript.tex.tmp
 	mv arxiv/manuscript.tex.tmp arxiv/manuscript.tex
 	cd arxiv && \
 		pdflatex -jobname=manuscript -interaction=nonstopmode -halt-on-error manuscript.tex && \
