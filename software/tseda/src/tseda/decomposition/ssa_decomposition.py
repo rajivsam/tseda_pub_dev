@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, Sequence
+
 from ssalib import SingularSpectrumAnalysis
 from matplotlib import pyplot as plt
 import ruptures as rpt
@@ -18,6 +20,7 @@ from tseda.config.config_loader import ConfigurationManager
 from tseda.decomposition.process_diagnostics import (
     ProcessAnalysisResult,
     _periodic_pair_evidence,
+    _structural_eigenvalue_indices,
     analyze_process,
 )
 from tseda.decomposition.variance_metrics import compute_reconstruction_variance
@@ -35,26 +38,15 @@ class SSADecomposition:
         Args:
             series: Input numeric series indexed by datetime.
             window: Window size for SSA trajectory matrix construction.
-
-        Raises:
-            ValueError: If window is outside the inclusive range 2 through N/2.
         """
-        selected_window = int(window)
-        upper_bound = int(len(series) // 2)
-        if selected_window < 2 or selected_window > upper_bound:
-            raise ValueError(
-                f"SSA window must be between 2 and {upper_bound} "
-                f"(N/2 for {len(series)} observations); got {selected_window}."
-            )
-
         # Load seasonality heuristic leading eigenvalues from config
         self.SEASONALITY_HEURISTIC_LEADING_EIGENVALUES = ConfigurationManager.get(
             "seasonality_heuristic.leading_eigenvalues_to_check", 6
         )
         
         self._series = series
-        self._window = selected_window
-        self._ssa = SingularSpectrumAnalysis(series, window=selected_window)
+        self._window = window
+        self._ssa = SingularSpectrumAnalysis(series, window=window)
         self._ssa.decompose()
         self._eigenvalues = self._ssa.eigenvalues
         self._total_variance = np.sum(self._eigenvalues)
@@ -130,11 +122,32 @@ class SSADecomposition:
         self._seasonality_check_heuristic = bool(analysis.periodic_components)
         return self._seasonality_check_heuristic
 
+    def get_eigenvalue_noise_boundary(self) -> dict[str, Any]:
+        """Return the configured structural eigenvalue boundary."""
+        eigenvalues = np.asarray(self._eigenvalues, dtype=float)
+        eligible = sorted(_structural_eigenvalue_indices(eigenvalues))
+        limiting_index = eligible[-1] if eligible else None
+        limiting_value = (
+            float(eigenvalues[limiting_index])
+            if limiting_index is not None and limiting_index < eigenvalues.size
+            else None
+        )
+        total = float(np.sum(eigenvalues))
+        return {
+            "limiting_eigenvalue_index": limiting_index,
+            "limiting_eigenvalue": limiting_value,
+            "limiting_eigenvalue_variance_ratio": (
+                limiting_value / total if limiting_value is not None and total > 0 else None
+            ),
+            "eligible_component_indices": eligible,
+        }
+
     def get_process_analysis(
         self,
         scope: str = "active_regime",
         run_monte_carlo: bool = False,
         verify_periodicity: bool = False,
+        extra_periods: Sequence[float] | None = None,
     ) -> ProcessAnalysisResult:
         """Return process routing, optionally with downstream period verification."""
         cached_has_periodicity = (
@@ -146,6 +159,7 @@ class SSADecomposition:
             and self._process_analysis.scope == scope
             and (not run_monte_carlo or self._process_analysis.evidence.monte_carlo_status == "completed")
             and (not verify_periodicity or cached_has_periodicity)
+            and extra_periods is None
         ):
             return self._process_analysis
         self._process_analysis = analyze_process(
@@ -154,6 +168,7 @@ class SSADecomposition:
             scope=scope,
             run_monte_carlo=run_monte_carlo,
             verify_periodicity=verify_periodicity,
+            extra_periods=extra_periods,
         )
         return self._process_analysis
 

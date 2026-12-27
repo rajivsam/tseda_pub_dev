@@ -29,6 +29,7 @@ from tseda.notebook_api import NotebookThreeStepAPI, load_series_from_csv
 
 SEED_ORIGIN = 20261210
 SNR = 5.0
+TAU_SNR = 1.5
 SAMPLE_LENGTH = 150
 
 PARAMETER_SWEEPS = {
@@ -576,185 +577,177 @@ def wilson_pair(successes: int, total: int) -> tuple[float, float]:
     return (max(0.0, center - radius), min(1.0, center + radius))
 
 
-def persistence_sensitivity_series(dgp: str, seed: int, sample_length: int) -> pd.Series:
+def tau_sensitivity_series(seed: int, sample_length: int) -> pd.Series:
     rng = np.random.default_rng(seed)
     n = sample_length
     time = np.arange(n, dtype=float)
+    trend = 2.0 / (1.0 + np.exp(-np.linspace(-3.0, 3.0, n)))
+    seasonality = 3.0 * np.sin(2.0 * np.pi * time / 7.0)
+    signal = trend + seasonality
 
-    if dgp == "ar1_phi08":
-        phi = 0.8
-        innovations = rng.standard_normal(n)
-        values = np.empty(n, dtype=float)
-        values[0] = innovations[0] / math.sqrt(1.0 - phi * phi)
-        for position in range(1, n):
-            values[position] = phi * values[position - 1] + innovations[position]
-    elif dgp == "mixed_trend_seasonality_ar1_phi05":
-        trend = 2.0 / (1.0 + np.exp(-np.linspace(-3.0, 3.0, n)))
-        seasonality = 3.0 * np.sin(2.0 * np.pi * time / 7.0)
-        signal = trend + seasonality
-        phi = 0.5
-        innovations = rng.standard_normal(n)
-        errors = np.empty(n, dtype=float)
-        errors[0] = innovations[0] / math.sqrt(1.0 - phi * phi)
-        for position in range(1, n):
-            errors[position] = phi * errors[position - 1] + innovations[position]
-        noise_sd = float(np.std(signal)) / math.sqrt(5.0)
-        values = signal + noise_sd * errors
-    else:
-        raise ValueError(f"Unknown persistence sensitivity DGP: {dgp}")
-
+    noise_sd = float(np.std(signal)) / math.sqrt(TAU_SNR)
+    values = signal + noise_sd * rng.standard_normal(n)
     return pd.Series(values, index=pd.date_range("2020-01-01", periods=n, freq="D"))
 
 
-def analyze_persistence_setting(setting: str, cutoff: float, seed_stream: str, replications: int, sample_length: int) -> list[dict]:
+def analyze_tau_setting(setting: str, tau: float, seed_stream: str, replications: int, sample_length: int) -> list[dict]:
     reset_config()
-    ConfigurationManager._config["process_classification"]["persistence_score_cutoff"] = float(cutoff)
+    ConfigurationManager._config["window_refinement"]["min_tail_spread"] = float(tau)
     seed_base = 20261217 if seed_stream == "validation_seed_stream" else 20261126
     rows = []
 
-    for dgp in ("ar1_phi08", "mixed_trend_seasonality_ar1_phi05"):
-        for replication in range(replications):
-            seed = seed_base + 100000 * (0 if dgp == "ar1_phi08" else 1) + replication
-            series = persistence_sensitivity_series(dgp, seed, sample_length)
-            api = NotebookThreeStepAPI(series)
-            ssa = api._ensure_ssa()
-            analysis = ssa.get_process_analysis(scope="full_series", run_monte_carlo=False)
-            route = analysis.process_classification.label
-            status = analysis.decomposition_suitability.status
-            rows.append({
-                "setting": setting,
-                "cutoff": cutoff,
-                "seed_stream": seed_stream,
-                "dgp": dgp,
-                "sample_length": sample_length,
-                "replication": replication,
-                "seed": seed,
-                "process_route": route,
-                "decomposition_status": status,
-                "decision": decision_from_status(status),
-                "false_structure": dgp == "ar1_phi08" and route == "structure",
-                "mixed_routed_structure": dgp == "mixed_trend_seasonality_ar1_phi05" and route == "structure",
-            })
-            _PROCESS_CACHE.clear()
-            gc.collect()
+    for replication in range(replications):
+        seed = seed_base + replication
+        series = tau_sensitivity_series(seed, sample_length)
+        api = NotebookThreeStepAPI(series)
+        initial_window = int(api._sampling._freq_window or api.get_window())
+        try:
+            grouping, dw_in_range = api.suggest_grouping()
+            metadata = api.get_reconstruction_metadata(auto_suggest_if_missing=False)
+            window = api.get_window()
+            explained = float(metadata["observation_scale_explained_variance_percent"])
+            noise_variance = float(metadata["observation_scale_unexplained_variance_percent"])
+            durbin_watson = metadata.get("durbin_watson")
+            spectral = metadata.get("spectral_share_percent", {})
+            status = "complete"
+            reason = ""
+        except Exception as exc:
+            grouping = {}
+            dw_in_range = False
+            window = api.get_window()
+            explained = math.nan
+            noise_variance = math.nan
+            durbin_watson = None
+            spectral = {}
+            status = "error"
+            reason = str(exc)
+
+        noise_indices = grouping.get("Noise", []) if grouping else []
+        rows.append({
+            "setting": setting,
+            "tau": tau,
+            "seed_stream": seed_stream,
+            "sample_length": sample_length,
+            "replication": replication,
+            "seed": seed,
+            "initial_window": initial_window,
+            "window_history": ";".join(str(value) for value in api._window_history),
+            "ssa_window": window,
+            "grouping_status": status,
+            "grouping_error": reason,
+            "signal_component_count": sum(len(grouping.get(name, [])) for name in ("Trend", "Seasonality", "Persistence")),
+            "noise_component_count": len(noise_indices),
+            "noise_spectral_share_percent": float(spectral.get("Noise", math.nan)),
+            "observation_scale_explained_variance_percent": explained,
+            "observation_scale_noise_variance_percent": noise_variance,
+            "durbin_watson": None if durbin_watson is None else float(durbin_watson),
+            "dw_in_range": dw_in_range,
+        })
+        _PROCESS_CACHE.clear()
+        gc.collect()
     return rows
 
 
-def write_persistence_sensitivity(output_dir: Path, replications: int, sample_length: int) -> Path:
-    settings = (("stricter", 6.0), ("default", 5.0), ("looser", 4.0))
+def write_tau_sensitivity(output_dir: Path, replications: int, sample_length: int) -> Path:
+    settings = (("looser_large", 0.15), ("default", 0.10), ("stricter_small", 0.05), ("stricter_smallest", 0.03))
     raw_rows = []
-    for setting, cutoff in settings:
-        raw_rows.extend(analyze_persistence_setting(setting, cutoff, "validation_seed_stream", replications, sample_length))
+    for setting, tau in settings:
+        raw_rows.extend(analyze_tau_setting(setting, tau, "validation_seed_stream", replications, sample_length))
 
     raw = pd.DataFrame(raw_rows)
-    raw.to_csv(output_dir / "persistence_sensitivity_raw.csv", index=False)
+    raw.to_csv(output_dir / "tau_sensitivity_raw.csv", index=False)
+
+    baseline = raw[raw["setting"] == "default"].set_index("replication")
+    raw = raw.copy()
+    raw["explained_delta_vs_default"] = raw.apply(
+        lambda row: row["observation_scale_explained_variance_percent"]
+        - baseline.loc[row["replication"], "observation_scale_explained_variance_percent"]
+        if row["replication"] in baseline.index else math.nan,
+        axis=1,
+    )
+    raw["noise_variance_delta_vs_default"] = raw.apply(
+        lambda row: row["observation_scale_noise_variance_percent"]
+        - baseline.loc[row["replication"], "observation_scale_noise_variance_percent"]
+        if row["replication"] in baseline.index else math.nan,
+        axis=1,
+    )
 
     summary_rows = []
-    for setting, cutoff in settings:
+    numeric_columns = (
+        "ssa_window",
+        "noise_component_count",
+        "noise_spectral_share_percent",
+        "observation_scale_explained_variance_percent",
+        "observation_scale_noise_variance_percent",
+        "durbin_watson",
+        "explained_delta_vs_default",
+        "noise_variance_delta_vs_default",
+    )
+    for setting, tau in settings:
         subset = raw[raw["setting"] == setting]
-        ar1 = subset[subset["dgp"] == "ar1_phi08"]
-        mixed = subset[subset["dgp"] == "mixed_trend_seasonality_ar1_phi05"]
-
-        ar1_false = int(ar1["false_structure"].sum())
-        ar1_total = len(ar1)
-        ar1_low, ar1_high = wilson_pair(ar1_false, ar1_total)
-        mixed_structure = int(mixed["mixed_routed_structure"].sum())
-        mixed_total = len(mixed)
-        mixed_low, mixed_high = wilson_pair(mixed_structure, mixed_total)
-        meets_rule = ar1_false / ar1_total <= 0.05 if ar1_total else False
-
-        summary_rows.append({
-            "setting": setting,
-            "cutoff": cutoff,
-            "ar1_false_structure_count": ar1_false,
-            "ar1_total": ar1_total,
-            "ar1_false_structure_rate": ar1_false / ar1_total if ar1_total else math.nan,
-            "ar1_wilson_lower": ar1_low,
-            "ar1_wilson_upper": ar1_high,
-            "mixed_routed_structure_count": mixed_structure,
-            "mixed_total": mixed_total,
-            "mixed_routed_structure_rate": mixed_structure / mixed_total if mixed_total else math.nan,
-            "mixed_wilson_lower": mixed_low,
-            "mixed_wilson_upper": mixed_high,
-            "meets_rule": meets_rule,
-        })
+        row = {"setting": setting, "tau": tau, "replications": len(subset)}
+        for column in numeric_columns:
+            values = pd.to_numeric(subset[column], errors="coerce").dropna()
+            row[f"{column}_mean"] = float(values.mean()) if len(values) else math.nan
+            row[f"{column}_median"] = float(values.median()) if len(values) else math.nan
+        row["dw_in_range_count"] = int(subset["dw_in_range"].sum())
+        row["dw_in_range_fraction"] = float(subset["dw_in_range"].mean())
+        row["complete_count"] = int((subset["grouping_status"] == "complete").sum())
+        summary_rows.append(row)
 
     summary = pd.DataFrame(summary_rows)
-    summary.to_csv(output_dir / "persistence_sensitivity_summary.csv", index=False)
+    summary.to_csv(output_dir / "tau_sensitivity_summary.csv", index=False)
 
-    qualifiers = summary[summary["meets_rule"]]
-    selected_setting = (
-        qualifiers.sort_values("mixed_routed_structure_rate", ascending=False).iloc[0]
-        if not qualifiers.empty
-        else None
-    )
-    selected_cutoff = 5.0
-    selected_label = "default"
-    if selected_setting is not None:
-        selected_label = str(selected_setting["setting"])
-        selected_cutoff = float(selected_setting["cutoff"])
-
+    confirmation_settings = (("default", 0.10), ("stricter_smallest", 0.03))
     confirmation_rows = []
-    confirmation_stream = "confirmation_seed_stream"
-    confirmation_settings = [("default", 5.0)]
-    if selected_label != "default":
-        confirmation_settings.append((selected_label, selected_cutoff))
-    for setting, cutoff in confirmation_settings:
-        confirmation_rows.extend(analyze_persistence_setting(setting, cutoff, confirmation_stream, replications, sample_length))
-
+    for setting, tau in confirmation_settings:
+        confirmation_rows.extend(analyze_tau_setting(setting, tau, "confirmation_seed_stream", replications, sample_length))
     confirmation = pd.DataFrame(confirmation_rows)
-    confirmation.to_csv(output_dir / "persistence_sensitivity_confirmation.csv", index=False)
+    confirmation.to_csv(output_dir / "tau_sensitivity_confirmation.csv", index=False)
 
-    confirmation_rows_summary = []
-    for setting, _cutoff in confirmation_settings:
+    confirmation_summary_rows = []
+    for setting, tau in confirmation_settings:
         subset = confirmation[confirmation["setting"] == setting]
-        ar1 = subset[subset["dgp"] == "ar1_phi08"]
-        mixed = subset[subset["dgp"] == "mixed_trend_seasonality_ar1_phi05"]
-        ar1_false = int(ar1["false_structure"].sum())
-        ar1_low, ar1_high = wilson_pair(ar1_false, len(ar1))
-        mixed_structure = int(mixed["mixed_routed_structure"].sum())
-        mixed_low, mixed_high = wilson_pair(mixed_structure, len(mixed))
-        confirmation_rows_summary.append({
+        confirmation_summary_rows.append({
             "setting": setting,
-            "ar1_false_structure_count": ar1_false,
-            "ar1_total": len(ar1),
-            "ar1_false_structure_rate": ar1_false / len(ar1) if len(ar1) else math.nan,
-            "ar1_wilson_lower": ar1_low,
-            "ar1_wilson_upper": ar1_high,
-            "mixed_routed_structure_count": mixed_structure,
-            "mixed_total": len(mixed),
-            "mixed_routed_structure_rate": mixed_structure / len(mixed) if len(mixed) else math.nan,
-            "mixed_wilson_lower": mixed_low,
-            "mixed_wilson_upper": mixed_high,
+            "tau": tau,
+            "replications": len(subset),
+            "explained_variance_mean": float(pd.to_numeric(subset["observation_scale_explained_variance_percent"], errors="coerce").mean()),
+            "noise_variance_mean": float(pd.to_numeric(subset["observation_scale_noise_variance_percent"], errors="coerce").mean()),
+            "durbin_watson_mean": float(pd.to_numeric(subset["durbin_watson"], errors="coerce").mean()),
+            "dw_in_range_fraction": float(subset["dw_in_range"].mean()),
         })
-    pd.DataFrame(confirmation_rows_summary).to_csv(output_dir / "persistence_sensitivity_confirmation_summary.csv", index=False)
+    pd.DataFrame(confirmation_summary_rows).to_csv(output_dir / "tau_sensitivity_confirmation_summary.csv", index=False)
 
     lines = [
-        "# Persistence cutoff sensitivity",
+        "# Window-refinement tau sensitivity",
         "",
-        "Predeclared rule: AR(1) false structure must be at or below 5%; among qualifying settings, select the setting with the highest mixed-signal structure rate.",
+        f"The paired series use the trend-plus-period-7 DGP with additive Gaussian noise and SNR={TAU_SNR:g}.",
         "",
-        "| Setting | AR(1) routed to structure | Mixed signal routed to structure | Meets rule? |",
-        "|---|---:|---:|---|",
+        "| Setting | tau | Mean explained variance (%) | Mean noise variance (%) | Mean noise components | Mean DW | DW in range |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summary_rows:
-        ar1_text = f"{row['ar1_false_structure_count']}/{row['ar1_total']} ({100.0 * row['ar1_false_structure_rate']:.1f}%)"
-        mixed_text = f"{row['mixed_routed_structure_count']}/{row['mixed_total']} ({100.0 * row['mixed_routed_structure_rate']:.1f}%)"
-        lines.append(f"| {row['setting']} | {ar1_text} | {mixed_text} | {'yes' if row['meets_rule'] else 'no'} |")
+        lines.append(
+            f"| {row['setting']} | {row['tau']:.2f} | "
+            f"{row['observation_scale_explained_variance_percent_mean']:.2f} | "
+            f"{row['observation_scale_noise_variance_percent_mean']:.2f} | "
+            f"{row['noise_component_count_mean']:.2f} | "
+            f"{row['durbin_watson_mean']:.3f} | "
+            f"{100.0 * row['dw_in_range_fraction']:.1f}% |"
+        )
 
-    lines.extend([
-        "",
-        "## Confirmation on fresh seeds",
-        "",
-        "| Setting | AR(1) routed to structure | Mixed signal routed to structure |",
-        "|---|---:|---:|",
-    ])
-    for row in confirmation_rows_summary:
-        ar1_text = f"{row['ar1_false_structure_count']}/{row['ar1_total']}"
-        mixed_text = f"{row['mixed_routed_structure_count']}/{row['mixed_total']}"
-        lines.append(f"| {row['setting']} | {ar1_text} | {mixed_text} |")
+    lines.extend(["", "## Fresh-seed confirmation", ""])
+    lines.append("| Setting | tau | Mean explained variance (%) | Mean noise variance (%) | Mean DW | DW in range |")
+    lines.append("|---|---:|---:|---:|---:|---:|")
+    for row in confirmation_summary_rows:
+        lines.append(
+            f"| {row['setting']} | {row['tau']:.2f} | {row['explained_variance_mean']:.2f} | "
+            f"{row['noise_variance_mean']:.2f} | {row['durbin_watson_mean']:.3f} | "
+            f"{100.0 * row['dw_in_range_fraction']:.1f}% |"
+        )
 
-    lines.extend(["", "## Scope", "", f"N={sample_length}, SNR=5 for the mixed signal, {replications}-series paired comparison per DGP."])
+    lines.extend(["", "## Scope", "", f"N={sample_length}, SNR={TAU_SNR:g}, {replications} paired replications per threshold."])
     (output_dir / "sensitivity_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return output_dir
 
@@ -765,7 +758,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sample-length", type=int, default=200)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results" / "sensitivity")
     parser.add_argument("--smoke", action="store_true", help="Run 1 replication per DGP while retaining all configurations")
-    parser.add_argument("--persistence-sensitivity", action="store_true", help="Run only the focused persistence-cutoff calibration study")
+    parser.add_argument("--tau-sensitivity", action="store_true", help="Run only the focused window-refinement tau sensitivity study")
     parser.add_argument("--real-world-only", action="store_true", help="Run only the 10 real-world benchmark datasets")
     parser.add_argument("--synthetic-only", action="store_true", help="Run only the four representative synthetic DGPs")
     parser.add_argument("--workers", type=int, default=8)
@@ -794,23 +787,23 @@ def main() -> None:
     if args.real_world_only and args.synthetic_only:
         raise ValueError("Use --real-world-only or --synthetic-only, not both")
 
-    if args.persistence_sensitivity:
+    if args.tau_sensitivity:
         shutil.rmtree(args.output_dir, ignore_errors=True)
         args.output_dir.mkdir(parents=True, exist_ok=True)
         ConfigurationManager.load_config()
         DEFAULT_CONFIG = copy.deepcopy(ConfigurationManager._config)
         started = time.monotonic()
         print(
-            f"Starting persistence sensitivity: replications={args.replications}, "
+            f"Starting tau sensitivity: replications={args.replications}, "
             f"sample_length={args.sample_length}, output_dir={args.output_dir}",
             flush=True,
         )
-        write_persistence_sensitivity(args.output_dir, args.replications, args.sample_length)
+        write_tau_sensitivity(args.output_dir, args.replications, args.sample_length)
         elapsed = time.monotonic() - started
         report_path = args.output_dir / "sensitivity_report.md"
         with report_path.open("a", encoding="utf-8") as handle:
             handle.write(f"\n## Runtime and environment\n\n- Runtime: {elapsed:.1f} seconds\n- Python: {platform.python_version()}\n- Platform: {platform.platform()}\n")
-        print(f"Wrote persistence-sensitivity artifacts to {args.output_dir} in {elapsed:.1f} seconds")
+        print(f"Wrote tau-sensitivity artifacts to {args.output_dir} in {elapsed:.1f} seconds")
         return
 
     shutil.rmtree(args.output_dir, ignore_errors=True)

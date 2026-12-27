@@ -329,7 +329,6 @@ process_classification:
   fast_monte_carlo_replicates: 49
   adf_alpha: 0.05
   high_persistence_lag_one: 0.55
-  persistence_score_cutoff: 5.0
   min_deterministic_trend_r_squared: 0.30
   min_persistence_rescue_trend_r_squared: 0.60
   min_mixed_trend_r_squared: 0.50
@@ -350,6 +349,9 @@ process_periodicity:
   phase_quadrature_tolerance: 0.20
   min_period_strength: 0.40
   min_candidate_spectral_strength: 0.025
+  max_local_period_peaks: 6
+  min_local_peak_strength: 0.02
+  peak_separation_period_ratio: 0.10
   # Minimum combined normalized share for the cheap Stage 1 periodic-forward pair.
   min_screen_pair_share: 0.03
   # Candidate spectral peaks must be unusual relative to an AR(1) null fitted

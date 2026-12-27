@@ -278,6 +278,30 @@ def test_rejected_ar1_period_records_persistence_null_reason():
     )
 
 
+def test_multi_period_hourly_signal_verifies_three_and_eleven_hour_periods():
+    time = np.arange(2160, dtype=float)
+    values = (
+        np.sin(2.0 * np.pi * time / 3.0)
+        + np.sin(2.0 * np.pi * time / 11.0)
+        + np.random.default_rng(42).normal(0.0, 0.1, time.size)
+    )
+    series = pd.Series(
+        values,
+        index=pd.date_range("2024-01-01", periods=time.size, freq="h"),
+    )
+
+    result = analyze_process(
+        series,
+        window=24,
+        scope="full_series",
+        verify_periodicity=True,
+    )
+
+    periods = [component.period for component in result.periodic_components]
+    assert any(abs(period - 3.0) <= 0.45 for period in periods)
+    assert any(abs(period - 11.0) <= 1.65 for period in periods)
+
+
 def test_trend_and_periodic_series_has_verified_pair():
     t = np.arange(240)
     series = pd.Series(

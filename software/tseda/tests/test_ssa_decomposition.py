@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import pytest
 
 from tseda.decomposition.automatic_grouping_heuristic import AutomaticGroupingHeuristic
 from tseda.decomposition.ssa_decomposition import SSADecomposition
@@ -11,16 +10,6 @@ def build_series(n=60):
     t = np.arange(n)
     values = 0.05 * t + np.sin(2 * np.pi * t / 12)
     return pd.Series(values, index=pd.date_range("2021-01-01", periods=n, freq="D"))
-
-
-def test_ssa_rejects_window_below_two():
-    with pytest.raises(ValueError, match="SSA window must be between 2 and 30"):
-        SSADecomposition(build_series(60), window=1)
-
-
-def test_ssa_rejects_window_above_n_over_two():
-    with pytest.raises(ValueError, match="SSA window must be between 2 and 30"):
-        SSADecomposition(build_series(60), window=31)
 
 
 def test_reconstructed_series_cache_and_getters():

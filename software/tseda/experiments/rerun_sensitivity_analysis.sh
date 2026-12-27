@@ -31,7 +31,7 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         *)
-            echo "Unknown persistence sensitivity argument: $1" >&2
+            echo "Unknown tau sensitivity argument: $1" >&2
             exit 2
             ;;
     esac
@@ -47,7 +47,7 @@ mkdir -p "$output_dir"
 
 printf '[sensitivity rerun] Started: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 printf '[sensitivity rerun] Mode: %s\n' "$mode"
-printf '[persistence sensitivity rerun] Replications per DGP: %s\n' "$replications"
+printf '[tau sensitivity rerun] Replications: %s\n' "$replications"
 printf '[sensitivity rerun] Output: %s\n' "$output_dir"
 
 mkdir -p "$output_dir"
@@ -56,19 +56,19 @@ printf '[sensitivity rerun] Syncing package environment...\n'
 cd "$package"
 uv sync --frozen --python 3.13 --extra dev
 
-printf '[sensitivity rerun] Running analysis...\n'
+printf '[tau sensitivity rerun] Running analysis...\n'
 PYTHONPATH=src uv run --frozen python experiments/run_sensitivity_analysis.py \
-    --persistence-sensitivity \
+    --tau-sensitivity \
     --replications "$replications" \
     --output-dir "$output_dir"
 
 printf '[sensitivity rerun] Generating SHA-256 manifest...\n'
 cd "$root"
 files=(
-    "$output_dir/persistence_sensitivity_raw.csv"
-    "$output_dir/persistence_sensitivity_summary.csv"
-    "$output_dir/persistence_sensitivity_confirmation.csv"
-    "$output_dir/persistence_sensitivity_confirmation_summary.csv"
+    "$output_dir/tau_sensitivity_raw.csv"
+    "$output_dir/tau_sensitivity_summary.csv"
+    "$output_dir/tau_sensitivity_confirmation.csv"
+    "$output_dir/tau_sensitivity_confirmation_summary.csv"
     "$output_dir/sensitivity_report.md"
 )
 sha256sum "${files[@]}" > "$manifest"

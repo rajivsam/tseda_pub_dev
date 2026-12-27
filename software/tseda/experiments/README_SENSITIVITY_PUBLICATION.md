@@ -1,9 +1,9 @@
 # Reproduction workflow
 
-## Persistence-cutoff sensitivity
+## Window-refinement tau sensitivity
 
-Run the focused persistence-cutoff study. The default is 200 paired series per
-DGP and 3 cutoff settings:
+Run the focused tau study. The default is 200 paired series and four threshold
+settings:
 
 ```bash
 make sensitivity-analysis
@@ -26,14 +26,14 @@ bash experiments/rerun_sensitivity_analysis.sh --smoke
 
 The runner writes reviewer-facing artifacts under `results/sensitivity/`:
 
-- `persistence_sensitivity_raw.csv`
-- `persistence_sensitivity_summary.csv`
-- `persistence_sensitivity_confirmation.csv`
-- `persistence_sensitivity_confirmation_summary.csv`
+- `tau_sensitivity_raw.csv`
+- `tau_sensitivity_summary.csv`
+- `tau_sensitivity_confirmation.csv`
+- `tau_sensitivity_confirmation_summary.csv`
 - `sensitivity_report.md`
 
-The report compares stricter, default, and looser Stage 2 persistence cutoffs.
-The 200-series-per-DGP comparison uses paired seeds; confirmation uses fresh seeds.
+The report compares $\tau = 0.15$, $0.10$, $0.05$, and $0.03$ for the trend-plus-period-7 DGP.
+The comparison uses paired seeds; confirmation uses fresh seeds.
 
 
 The publication workspace uses the root `uv.lock` for Python and package

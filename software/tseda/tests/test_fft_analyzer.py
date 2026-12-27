@@ -60,6 +60,21 @@ def test_best_period_is_max_power(sample_series):
     assert np.isclose(best_period, periods[max_power_idx])
 
 
+def test_find_periods_returns_multiple_local_peaks():
+    t = np.arange(2160, dtype=float)
+    signal = (
+        np.sin(2.0 * np.pi * t / 3.0)
+        + np.sin(2.0 * np.pi * t / 11.0)
+    )
+    analyzer = FFT_Analyzer(Series(signal), fmin=0.05, fmax=0.5, num_freqs=2000)
+
+    ranked = analyzer.find_periods(max_periods=8, min_separation=0.10)
+    periods = [period for period, _ in ranked]
+
+    assert any(abs(period - 3.0) <= 0.15 for period in periods)
+    assert any(abs(period - 11.0) <= 0.55 for period in periods)
+
+
 def test_plot_without_periodogram(sample_series, monkeypatch):
     """Test that plot calls periodogram if not already computed."""
     analyzer = FFT_Analyzer(sample_series)

@@ -2646,7 +2646,7 @@ wheels = [
 
 [[package]]
 name = "tseda"
-version = "5.1.1"
+version = "5.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dash" },
@@ -2667,9 +2667,9 @@ dependencies = [
     { name = "ssalib" },
     { name = "statsmodels" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/58/4f/4fe13ae08260182913c512a3921049ef2b2717ed8a41d570abffb39e38fd/tseda-5.1.1.tar.gz", hash = "sha256:df81dba98b6dbcc24859c36e86fea28d99f0e66caff1e6afb6a5c9a7e0867948", size = 1032757, upload-time = "2026-12-16T03:35:59.882Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/b2/6bf8faf75ef71ce546e947c9d8b32492cfdd68b14a30adc906c5c0f5c712/tseda-5.2.tar.gz", hash = "sha256:0736b1748dc0ab8c43bba151b5facbbac9e94f4859e77285499951d22a782b70", size = 1035010, upload-time = "2026-12-26T08:53:06.147Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1b/cc/d3d498e859463a1fd95e3c7d9ce7b1167197cedf8d6160d5670ce30f557d/tseda-5.1.1-py3-none-any.whl", hash = "sha256:765f34811db21b5e7e360d126d19807b1a7a2ecb182e4c3c4b367a0db33bbd18", size = 1011980, upload-time = "2026-12-16T03:35:54.608Z" },
+    { url = "https://files.pythonhosted.org/packages/23/03/887c6b15e14b6650e9d23d7d871d478ba3ab8a668b149535e72af320a014/tseda-5.2-py3-none-any.whl", hash = "sha256:0871cb29f5744633fdff535112308c34bd08db9c5f0eca3643f335cb0fa7f896", size = 1013831, upload-time = "2026-12-26T08:53:00.513Z" },
 ]
 
 [[package]]
@@ -2684,7 +2684,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "pytest", specifier = ">=8.0" },
-    { name = "tseda", specifier = "==5.1.1" },
+    { name = "tseda", specifier = "==5.2" },
 ]
 
 [[package]]

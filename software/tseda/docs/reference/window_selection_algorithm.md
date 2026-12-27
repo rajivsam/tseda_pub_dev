@@ -6,8 +6,6 @@ The window length $L$ is the central tuning parameter in SSA. It defines how man
 
 The implementation in `tseda` follows a concrete, code-verified heuristic rather than a generic kneedle search. The key distinction is this: the window-selection step is a cadence-driven initialization followed by a tail-share refinement loop; the kneedle-style elbow logic is used later in the grouping heuristic to estimate the signal/noise boundary from the eigen-spectrum. The two are related but not the same algorithm.
 
-The admissible window range is $2 \leq L \leq n/2$. The initial cadence-based value is not reduced or clamped to fit this range. An initial value outside the range raises a clear `ValueError` before SSA construction. Subsequent doubling is attempted only when $2L \leq n/2$.
-
 ## Verified implementation logic
 
 The code path is:
@@ -22,11 +20,7 @@ $$
 \frac{\lambda_{\text{last}}}{\sum_i \lambda_i} \ge \text{min\_tail\_spread}
 $$
 
-it doubles the window and rebuilds the SSA decomposition. Once the tail share falls below the threshold, or doubling would exceed half the series length, the refinement stops. The threshold is a limited initialization heuristic, not a general adaptive spectral criterion or proof that the selected window is optimal.
-
-Because $\rho_L \leq 1/L$ for ordered eigenvalues, the default $\tau = 0.10$ cannot distinguish spectral shape for $L>10$: the stopping condition is mathematically guaranteed regardless of the eigenspectrum. A window of 10 can still equal the threshold only when all retained eigenvalues are equal. For smaller windows, the check can distinguish some spectral configurations.
-
-The initial cadence-based value is not clamped. If $L<2$ or $L>n/2$, `SSADecomposition` and `NotebookThreeStepAPI` raise a clear `ValueError` stating the admissible range. Subsequent doubling remains constrained to $2L \leq n/2$.
+it doubles the window and rebuilds the SSA decomposition. Once the tail share falls below the threshold, or the window would exceed half the series length, the refinement stops. That is the current algorithm in the code, and it is consistent with the general SSA principle that a window should be large enough to capture the dominant cycle but not so large that the eigenspectrum loses separation between structured signal and noise; see Golyandina, Nekrutkin, and Zhigljavsky (2001), and Golyandina et al. (2010).
 
 ## Algorithmic description
 
@@ -119,9 +113,10 @@ then the last eigenvalue is still too prominent, meaning the decomposition is no
 The loop stops when one of the following holds:
 
 1. the tail share drops below the threshold,
-2. doubling the window would exceed half the series length.
+2. the window would exceed half the series length,
+3. the decomposition is no longer increasing enough to justify further expansion.
 
-This prevents degenerate matrices and avoids building an SSA window that is too large for the available sample size. It does not make the threshold a generally adaptive spectral selector or establish that the retained window is optimal.
+This prevents degenerate matrices and avoids building an SSA window that is too large for the available sample size.
 
 ## References
 

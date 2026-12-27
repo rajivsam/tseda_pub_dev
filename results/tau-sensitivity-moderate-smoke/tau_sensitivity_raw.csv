@@ -1,0 +1,5 @@
+setting,tau,seed_stream,sample_length,replication,seed,ssa_window,grouping_status,grouping_error,signal_component_count,noise_component_count,noise_spectral_share_percent,observation_scale_explained_variance_percent,observation_scale_noise_variance_percent,durbin_watson,dw_in_range
+looser_large,0.15,validation_seed_stream,200,0,20261217,5,complete,,2,3,18.602103440085553,85.36900299983841,14.630997000161585,2.598481032590783,False
+default,0.1,validation_seed_stream,200,0,20261217,5,complete,,2,3,18.602103440085553,85.36900299983841,14.630997000161585,2.598481032590783,False
+stricter_small,0.05,validation_seed_stream,200,0,20261217,10,complete,,9,1,2.1986817558853384,99.38500405297361,0.6149959470263866,2.4518463601427296,True
+stricter_smallest,0.03,validation_seed_stream,200,0,20261217,10,complete,,9,1,2.1986817558853384,99.38500405297361,0.6149959470263866,2.4518463601427296,True

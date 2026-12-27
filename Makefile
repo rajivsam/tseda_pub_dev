@@ -1,4 +1,4 @@
-.PHONY: manuscript clean-manuscript covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 process-screening-smoke reproduce-submission check-submission-size
+\.PHONY: manuscript clean-manuscript csda-submission clean-csda-submission covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 process-screening-smoke reproduce-submission check-submission-size
 
 UPSTREAM := software/tseda
 SAMPLE_LENGTH ?= 200
@@ -11,6 +11,21 @@ manuscript:
 
 clean-manuscript:
 	cd paper && rm -f *.aux *.bbl *.blg *.fdb_latexmk *.fls *.log *.out *.synctex.gz
+
+csda-submission: clean-csda-submission
+	mkdir -p paper/submission
+	cp paper/manuscript.tex paper/submission/manuscript.tex
+	cp paper/references.bib paper/submission/references.bib
+	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf paper/coffee_stl_default.png paper/synthetic_stl_tseda_3h_11h_24h.png paper/submission/
+	cp /usr/share/texlive/texmf-dist/tex/latex/elsarticle/elsarticle.cls paper/submission/
+	cp /usr/share/texlive/texmf-dist/bibtex/bst/elsarticle/elsarticle-harv.bst paper/submission/
+	cd paper/submission && latexmk -pdf -interaction=nonstopmode -halt-on-error manuscript.tex
+
+clean-csda-submission:
+	mkdir -p paper/submission
+	rm -f paper/submission/*.aux paper/submission/*.bbl paper/submission/*.blg \
+		paper/submission/*.fdb_latexmk paper/submission/*.fls paper/submission/*.log \
+		paper/submission/*.out paper/submission/*.synctex.gz paper/submission/*.pdf
 
 covering-letter:
 	cd paper/covering_letter && latexmk -pdf -interaction=nonstopmode -halt-on-error covering_letter.tex
@@ -27,7 +42,7 @@ clean-arxiv:
 arxiv: clean-arxiv
 	mkdir -p arxiv/images
 	cp paper/references.bib arxiv/references.bib
-	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf arxiv/
+	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf paper/coffee_stl_default.png paper/synthetic_stl_tseda_3h_11h_24h.png arxiv/
 	printf '\\def\\ARXIVBUILD{1}\n' > arxiv/manuscript.tex.tmp
 	perl -0pe 's|\\graphicspath\{\{\\\./\}\}|\\graphicspath{{./}}|g' paper/manuscript.tex >> arxiv/manuscript.tex.tmp
 	mv arxiv/manuscript.tex.tmp arxiv/manuscript.tex

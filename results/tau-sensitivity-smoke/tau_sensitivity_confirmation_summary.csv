@@ -1,0 +1,3 @@
+setting,tau,replications,explained_variance_mean,noise_variance_mean,durbin_watson_mean,dw_in_range_fraction
+default,0.1,1,92.91142964747601,7.088570352523988,1.9856947710046784,1.0
+stricter_smallest,0.03,1,92.91142964747601,7.088570352523988,1.9856947710046784,1.0

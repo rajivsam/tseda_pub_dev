@@ -1,277 +1,312 @@
-Here is the next narrowly scoped revision specification. It addresses only the remaining issues identified in `manuscript(8)`, with particular care not to reopen the SSA methodology or expand the simulation programme.
+# CSDA Manuscript Revision — Reposition the Contribution Around Exploratory Time-Series Assessment
 
-# Final Corrective Revision — Manuscript(8)
+## Source manuscript
 
-## Objective
+Use the latest manuscript source corresponding to `manuscript(4).pdf` as the baseline. Do not reconstruct the manuscript from scratch.
 
-Make the remaining corrections identified in the review of `manuscript(8)`.
+The purpose of this revision is to improve the paper's methodological positioning and make its contribution clear to a *Computational Statistics & Data Analysis* (CSDA) audience.
 
-This is a corrective pass, not a methodological revision. The SSA window-selection explanation is now mathematically sound. Preserve it, with only the small clarifications and cleanup specified below.
+This is a focused major revision, not a new research project. Preserve the existing technical work, simulation studies, real-world evaluation, software description, and reproducibility material unless a specific consistency change is required by the revised framing.
 
-Do not redesign the SSA initialization, change thresholds, introduce new selection criteria, or expand the simulation studies.
+## 1. Central positioning: what tseda does
 
-Inspect the actual software implementation wherever requested. Do not infer implementation behaviour from the manuscript.
+The paper should lead with the analytical problem that tseda addresses.
 
----
+A practitioner or researcher receives an unfamiliar, regularly sampled time series. They need to understand the signal before using it for scientific investigation, operational decisions (such as inventory replenishment or staff allocation), or forecasting.
 
-## 1. SSA window selection: final editorial cleanup and implementation verification
+The questions are:
 
-**Location:** Section 2.1, page 5; related implementation and documentation.
+- Where should the analysis begin?
+- How should the analyst characterize the sources and patterns of variation?
+- Is the apparent structure supported by evidence, or could it arise from stochastic persistence or diffuse noise?
+- Should the same analytical approach be applied to every input series?
+- When is decomposition warranted, and when should the analyst stop or qualify the interpretation?
+- How can this assessment be documented and repeated in a subsequent analytical iteration?
 
-The revised explanation correctly establishes:
+tseda addresses this problem through a systematic, reproducible methodology for exploratory assessment of regularly sampled time series.
 
-[\
-\rho_L = \frac{\lambda_L}{\sum\_{j=1}^{L}\lambda_j}\
-\leq \frac{1}{L}.\
-]
+**The principal contribution is the methodology, not a new statistical estimator or inferential test.**
 
-It also correctly explains that with (\tau=0.10), the stopping condition is guaranteed for (L>10), regardless of spectral shape.
+The methodology integrates established inferential procedures, the mathematical properties and interpretation of Singular Spectrum Analysis (SSA), signal diagnostics, decomposition procedures, and analyst judgment into an ordered and auditable assessment process.
 
-Do not change this mathematical explanation or attempt to defend the threshold as a general adaptive spectral criterion.
+Do not characterize tseda as merely a collection of algorithms, a decomposition package, a forecasting tool, or a software wrapper.
 
-### 1.1 Remove duplicated explanation
+The contribution is the systematic way in which established procedures are selected, sequenced, interpreted, and used to guide analytical decisions.
 
-The end of the current SSA discussion repeats the point that the selected window is a deterministic initialization rather than an optimal window or evidence of the underlying process.
+## 2. Revise the title
 
-Retain the complete explanation in the main window-selection paragraph.
+Replace:
 
-Remove the redundant subsequent sentence beginning:
+"A Cold-Start, Regime-Aware Workflow for Time-Series Decomposition"
 
-> The resulting eigenspectrum is used by the ordered process-assessment procedure described below\...
+with:
 
-More precisely, retain any genuinely necessary citation to the SSA literature or implementation reference, but remove the repeated claims that:
+"Exploratory Assessment of Time Series: A Reproducible Methodology for Evaluating Signal Structure"
 
-- the window is a bounded deterministic initialization;
-- it is not an optimal window;
-- it is not evidence of the underlying data-generating process;
-- the analyst may override it.
+Use this title consistently throughout the manuscript and its metadata.
 
-These points have already been established immediately above.
+The title should emphasize the function of the methodology rather than decomposition as the primary objective.
 
-Do not remove the transition into Section 2.2 or any citation needed to support the process-assessment procedure.
+## 3. Rewrite the Introduction
 
-### 1.2 Clarify the doubling constraint
+Reorganize the Introduction to establish the practitioner problem before introducing tseda or its algorithms.
 
-Inspect the actual implementation and ensure the prose describes the distinction between:
+### 3.1 Opening motivation
 
-- the admissible window range: (2 \leq L \leq N/2);
-- the initial cadence-based window;
-- the condition for allowing another doubling: (2L \leq N/2).
+Start with the situation in which a practitioner or researcher receives an unfamiliar, regularly sampled time series and needs to understand it for a particular analytical purpose.
 
-The manuscript should make clear that the implementation does not reduce an initial window to fit the admissible range, while further doubling is allowed only if the doubled window remains within the upper bound.
+Mention examples such as:
 
-Use wording along these lines, provided it matches the implementation:
+- Scientific or research investigation.
+- Operational planning, including inventory replenishment and staff allocation.
+- Forecasting and subsequent predictive modelling.
 
-> The initial cadence-based window is not reduced if it falls outside the admissible range. Subsequent doubling is permitted only when the doubled window does not exceed (N/2).
+Establish that understanding the signal is an important step before deciding how to use it.
 
-Avoid implying that the upper bound automatically clamps or repairs an invalid initial value.
+### 3.2 Establish the methodological problem
 
-### 1.3 Verify out-of-range initial-window behaviour
+Explain that an analyst must distinguish apparent structure from supported structure.
 
-Inspect the source code that computes and passes the initial SSA window.
+In particular:
 
-Determine exactly what happens if the initial value violates either bound:
+- Smooth low-frequency patterns can arise from stochastic persistence.
+- Finite samples can exhibit repeated-looking patterns without stable deterministic periodicity.
+- Diffuse noise can obscure meaningful structure.
+- A decomposition algorithm can produce a numerically plausible reconstruction without establishing that the resulting components have meaningful interpretations.
+- A decomposition method configured for one seasonal period may inadequately represent a signal containing multiple seasonalities.
 
-[\
-L < 2 \quad \text{or} \quad L > N/2.\
-]
+Make the important point that the availability of a decomposition method does not establish that it is appropriate for every input series.
 
-Establish whether the software:
+The analytical approach should be informed by an initial assessment of the signal.
 
-1. rejects the value with an explicit validation error;
-2. returns a structured failure or diagnostic;
-3. passes it to the SSA implementation and relies on a downstream exception;
-4. handles it through another documented mechanism.
+### 3.3 Introduce the methodological gap
 
-Do not assume that the manuscript's statement that no explicit clamp or reduction occurs means the behaviour is safe.
+Explain that established statistical procedures address individual aspects of time-series analysis, but practitioners need a systematic and reproducible way to combine their evidence and determine what analysis is appropriate for a particular signal.
 
-If the software already handles invalid windows cleanly:
+Do not claim that individual statistical methods are inadequate. The gap is in the integrated assessment methodology that precedes and informs decomposition and modelling.
 
-- document the behaviour in the appropriate user-facing documentation;
-- add a concise sentence to the manuscript if the behaviour is relevant to understanding the initialization.
+### 3.4 Introduce tseda
 
-If invalid values currently cause an opaque downstream failure:
+Present tseda as an exploratory assessment methodology and its open-source implementation.
 
-- add deliberate validation at the appropriate boundary;
-- provide a clear error explaining the admissible range;
-- add a focused test for each invalid boundary;
-- do not silently clamp or reduce the value unless that is already the intended software contract.
+Explain that it:
 
-If a change to the software contract is necessary, report it separately in the change log.
+- Assesses whether the observed signal supports further structural characterization.
+- Uses SSA and established statistical procedures to evaluate evidence for diffuse noise, stochastic persistence, and organized structure.
+- Guides the analyst through subsequent component characterization, periodicity assessment, residual diagnostics, and scope review when appropriate.
+- Supports proceed, stop, and qualify decisions based on the available evidence.
+- Records the analytical evidence and configuration so the assessment can be reviewed and repeated.
 
-### 1.4 Acceptance criteria
+Do not imply that tseda proves the true data-generating process or replaces expert judgment.
 
-This section is complete when:
+### 3.5 State the contribution explicitly
 
-- The mathematical explanation remains unchanged and correct.
-- The duplicated explanation has been removed.
-- The initial-window and subsequent-doubling constraints are clearly distinguished.
-- Out-of-range initial-window behaviour has been inspected in the implementation.
-- The manuscript, implementation, tests, and user-facing documentation agree.
-- No claim of general adaptive or optimal SSA window selection has been reintroduced.
+Include a paragraph along these lines, refining the language to fit the surrounding Introduction:
 
----
+"The contribution of this work is methodological rather than the development of a new statistical estimator or inferential test. It presents a systematic and reproducible approach to exploratory assessment of regularly sampled time series, integrating established statistical procedures and the mathematical properties of Singular Spectrum Analysis into an evidence-based process for evaluating signal structure. The methodology addresses the analytical decisions that precede decomposition and modelling: whether apparent structure is supported, which forms of variation warrant further examination, and whether the available evidence justifies proceeding with interpretation. The accompanying open-source implementation makes this process operational, traceable, and repeatable."
 
-## 2. Persistence-cutoff sensitivity: correct the remaining wording
+The Introduction should make clear that this is a computational statistical methodology contribution. Do not apologize for the absence of a new estimator or try to manufacture a conventional statistical-inference contribution.
 
-**Location:** Page 17, Worked persistence-cutoff sensitivity.
+### 3.6 Retain the existing motivating examples, but improve their role
 
-The current text correctly says that none of the tested alternatives meets the predeclared false-structure criterion and that no alternative cutoff was selected.
+Retain the monthly car-sales and coffee-price motivation where useful.
 
-However, the next paragraph says:
+Use them to introduce the distinction between a series for which structural decomposition is warranted and one for which apparent smooth structure may be misleading.
 
-> The selected value is valid only for the stated series length, SNR, processes, and error costs.
+Do not duplicate the detailed worked examples that will be inserted later.
 
-This is inconsistent because no alternative value was selected.
+## 4. Reorganize and clarify Section 2 — Methodology
 
-Replace it with:
+Section 2 is the most important technical revision.
 
-> The default value is retained as an operating choice for the stated example; it has not been validated for general use. Users should repeat the procedure with representative series and their own application thresholds.
+Its purpose is to explain the methodology as a coherent analytical process, rather than as a collection of independent procedures.
 
-Preserve the existing explanation of the decision rule and the reported results.
+Retain the existing algorithmic detail, equations, parameter definitions, references, and technical explanations wherever they remain correct.
 
-Do not imply that the default has passed the predeclared criterion. It has not.
+Improve the narrative and organization so the reader understands why each step exists and how its evidence contributes to the assessment.
 
-### 2.1 Verify that the cutoff parameter is actually propagated
+### 4.1 Explain the overall assessment process
 
-Table 7 reports identical results for all three settings:
+At the beginning of Section 2, introduce the overall sequence:
 
-| Setting      | AR(1) false structure | Mixed to structure |
-| ------------ | --------------------- | ------------------ |
-| Stricter 6.0 | 12/200                | 200/200            |
-| Default 5.0  | 12/200                | 200/200            |
-| Looser 4.0   | 12/200                | 200/200            |
+1. Receive and validate a regularly sampled input series.
+2. Establish the SSA representation and selected analysis window.
+3. Assess the signal for diffuse noise, stochastic persistence, or organized structure.
+4. Where warranted, examine candidate components and their mathematical and empirical properties.
+5. Assess periodicity, residual behavior, and relevant changes in scope or regimes.
+6. Use the accumulated evidence to determine whether to proceed, stop, or qualify the interpretation.
 
-Identical results may be legitimate, but verify that the experiment actually varies the intended parameter.
+This is one integrated assessment methodology.
 
-Inspect:
+Do not present the proceed/stop/qualify decision as an independent framework that is detached from process assessment.
 
-- the sensitivity experiment script;
-- the configuration or function argument receiving the cutoff;
-- the downstream decision rule using that cutoff;
-- the paired-seed execution logic;
-- the raw experiment outputs and summary-generation code.
+### 4.2 Correct the relationship between process assessment and decisions
 
-Confirm that 6.0, 5.0, and 4.0 are actually passed through to the intended decision rule and that no default value overwrites the supplied setting.
+The current manuscript describes process assessment as distinct from decomposition suitability and the resulting proceed, stop, or qualify action.
 
-Check whether the equality of results is explained by the tested cases or whether it reflects a parameter-propagation defect.
+Revisit this description.
 
-### 2.2 If parameter propagation is correct
+The process assessment is the central analytical procedure through which the decision is made. Its initial routing evidence and, where applicable, subsequent component, periodicity, residual, and scope evidence inform the analytical action.
 
-If the cutoff is correctly varied:
+Preserve the useful distinction between:
 
-- leave Table 7 unchanged;
-- retain the finding that none of the settings meets the predeclared criterion;
-- explain briefly that the tested settings produced identical observed routing counts;
-- do not invent a reason for the identical results unless the implementation or raw outputs establish one.
+- The evidence and route produced by the initial process-assessment stages.
+- The downstream evidence obtained when structural characterization is warranted.
+- The resulting analytical action: proceed, stop, or qualify.
 
-### 2.3 If parameter propagation is defective
+However, these are connected parts of the same assessment process, not independent methodological layers.
 
-If the experiment does not vary the intended parameter:
+In particular:
 
-- correct the experiment script;
-- rerun only the affected sensitivity experiment;
-- regenerate the affected raw outputs, summary, table, and prose;
-- preserve the original predeclared decision rule;
-- report the correction and its effect on the results in the change log.
+- Noise and persistence evidence can justify stopping deterministic decomposition.
+- An organized structure route permits further structural characterization; it does not prove deterministic trend or periodicity.
+- Downstream evidence may support proceeding, or may require qualification when the evidence is weak, contradictory, or sensitive to scope.
+- `qualify` is an analytical action, not a fourth process class.
 
-Do not retain old results after discovering that they were generated with an incorrectly propagated parameter.
+Make the terminology consistent throughout Section 2, figures, tables, abstract, and discussion.
 
-Do not broaden the study or add unrelated sensitivity dimensions.
+### 4.3 Explain the role of SSA and inferential procedures
 
-### 2.4 Acceptance criteria
+Strengthen the explanation of why SSA is central to the methodology.
 
-The sensitivity section is complete when:
+SSA is not simply a convenient preprocessing algorithm. Its mathematical properties provide the basis for examining spectral concentration, eigentriples, reconstructed components, and the organization of signal variation.
 
-- The wording no longer refers to an alternative selected cutoff.
-- The default is described as an operating choice, not as a validated optimum.
-- Parameter propagation has been verified.
-- The table and prose agree with the actual experiment outputs.
+Explain how these properties contribute to the assessment, while retaining appropriate citations to the SSA literature.
 
----
+Explain how the established inferential procedures, including ADF and KPSS, provide complementary evidence about persistence and stationarity.
 
-## 3. Restore the complete reproduction commit identifier
+Make clear that the methodology integrates different forms of evidence. No single diagnostic or test is treated as definitive proof of the underlying process.
 
-**Location:** Appendix C, page 26.
+Do not imply that SSA alone establishes the process class.
 
-The reproduction statement currently contains a truncated identifier:
+Do not claim that the combined procedure is a formal statistical hypothesis test or that its routing scores are calibrated probabilities.
 
-`69234a2cb289ecd76629dfc9b68a4d`
+### 4.4 Explain why the assessment is ordered
 
-The complete identifier is:
+Make the rationale for the sequence explicit.
 
-`69234a2cb289ecd76629dfc9b68a4dce3d95860c`
+The initial assessment screens for diffuse noise and stochastic persistence before the methodology proceeds to structural characterization.
 
-Verify this against the actual repository before editing.
+This prevents the analyst from treating an apparent smooth component as meaningful merely because a decomposition method can reconstruct it.
 
-Replace the truncated identifier in Appendix C with the complete hash.
+The downstream stages examine whether the candidate structure is sufficiently supported for interpretation.
 
-Check consistency with the software reference on page 27.
+The methodology is therefore conditional: subsequent analytical work depends on the evidence obtained in earlier stages.
 
-Do not change the historical package version or associate historical simulation results with a newer commit.
+### 4.5 Retain existing technical content
 
-Acceptance criterion: the reproduction appendix and software reference contain the same complete, verified commit identifier.
+Preserve the current descriptions and implementation details for:
 
----
+- Input validation and preprocessing.
+- SSA trajectory construction and window selection.
+- Level-series and differenced-series spectral assessment.
+- Persistence criteria and configurable score.
+- Component grouping and reconstruction.
+- Periodicity assessment.
+- PELT and regime/scope analysis.
+- Residual diagnostics.
+- Evidence capture, configuration, and reproducibility.
 
-## 4. Final production check
+Do not simplify away the technical substance.
 
-After making the corrections, rebuild the manuscript PDF.
+The goal is to make the methodology understandable as a whole, not to replace technical explanation with general prose.
 
-Inspect the rendered pages:
+Retain the existing qualifications concerning configurable thresholds, application-specific calibration, and the limits of process classification.
 
-- Page 5: SSA window explanation, equation, and transition to Section 2.2.
-- Page 9: active-regime look-back sentence and equation.
-- Page 17: persistence-cutoff wording, table, and surrounding interpretation.
-- Page 26: complete reproduction commit identifier.
-- Page 27: matching software reference and JSS metadata.
+Do not reopen the window-selection method or introduce new window-selection experiments. Preserve the existing explanation and limitations.
 
-Check that no new duplicated text, malformed mathematical notation, broken references, or line-wrapping defects have been introduced.
+## 5. Add a comparative worked-example section with placeholders
 
-The JSS metadata placeholders may be expected at this stage. Do not invent submission dates, volume, issue, or DOI details. Report them as submission-stage fields requiring completion when appropriate.
+Add a subsection in Section 2, or at the most appropriate location in the methodology narrative, titled provisionally:
 
----
+"Worked examples: consequences of decomposition without prior signal assessment"
 
-## 5. Preserve the manuscript's contribution
+This section will contain two examples. I will supply the figures, detailed analyses, and final interpretation personally.
 
-Do not change the paper's central framing.
+**Do not fabricate results, generate plots, run new experiments, or invent numerical findings.**
 
-In particular, preserve:
+Insert clearly marked placeholders.
 
-- The cold-start workflow for analysts examining unfamiliar time series.
-- The distinction between process assessment, decomposition suitability, and semantic interpretation.
-- The three attribution errors: structural, scope, and semantic.
-- The practical purpose of deciding whether decomposition is warranted before interpreting components.
-- The appropriately qualified synthetic and real-world evaluations.
-- The STL/MSTL comparison as a reconstruction-fit comparison, not a claim of component equivalence or universal superiority.
-- The distinction between statistical evidence and domain interpretation.
+### 5.1 Example A — Coffee prices: misleading interpretation of a plausible decomposition
 
-Do not turn the SSA initialization heuristic into a separate methodological contribution.
+Purpose:
 
-Do not reopen the mathematical window-selection discussion unless inspection discovers a genuine mismatch between the implementation and the manuscript.
+Demonstrate that a conventional decomposition method can produce a plausible-looking result even when the signal's apparent smooth structure should not be interpreted as a deterministic component.
 
----
+The planned comparison is:
 
-## 6. Deliverables
+- Apply STL using the statsmodels implementation to the coffee-price series.
+- Present the resulting decomposition.
+- Explain what an analyst might infer from the decomposition if it were applied without prior process assessment.
+- Present the tseda process-assessment evidence for the same series.
+- Explain how the evidence changes or qualifies the interpretation.
 
-Return:
+The central point is not that STL fails computationally. It is that a numerically successful decomposition does not establish that the resulting components have meaningful interpretations.
 
-1. Revised manuscript source.
-2. Rebuilt PDF.
-3. A concise change log with page and section references.
-4. Confirmation of the SSA initial-window boundary behaviour, with source-code location.
-5. Confirmation that the sensitivity cutoff is propagated correctly, with source-code location.
-6. If the sensitivity experiment required correction, the regenerated artifacts and a summary of changed results.
-7. Confirmation that the reproduction commit hash was checked against the repository.
-8. Confirmation that pages 5, 9, 17, 26, and 27 were visually inspected.
-9. A short list of unresolved defects, if any.
+Insert:
 
-## Definition of done
+[AUTHOR PLACEHOLDER: Coffee-price STL decomposition figure and configuration.]
 
-This is a final corrective pass.
+[AUTHOR PLACEHOLDER: tseda assessment evidence for the coffee-price series.]
 
-The mathematical explanation of SSA window initialization is considered resolved. The task is to remove residual duplication, verify implementation behaviour, correct the sensitivity-study wording and provenance, and produce a clean PDF.
+[AUTHOR PLACEHOLDER: Comparative interpretation and discussion.]
 
-Do not begin another broad methodological revision. If a new substantive correctness defect is discovered, report it separately with evidence and a narrowly scoped proposed correction.
+Do not invent the STL output or imply that STL is defective. Preserve the existing evidence that coffee prices exhibit stochastic persistence.
 
-The most important instruction here is the verification of cutoff propagation. Identical sensitivity results are not automatically a defect, but we should establish that the experiment really varied the parameter before accepting that result.
+### 5.2 Example B — A series containing three seasonalities: inadequate specification
+
+Purpose:
+
+Demonstrate the consequences of applying a decomposition method without adequate knowledge of the signal's seasonal structure.
+
+The planned comparison is:
+
+- Use a series containing three seasonalities.
+- Apply conventional single-seasonal STL using statsmodels.
+- Show how the single-period specification can inadequately represent the signal.
+- Explain what information or prior knowledge is needed to configure a suitable decomposition.
+- Relate this problem to the role of tseda's initial signal assessment and subsequent analytical workflow.
+
+Important technical qualification:
+
+STL is designed around a single seasonal period. Do not describe its single-period behavior as a software defect. Explain that the limitation follows from the model specification.
+
+Do not claim that tseda automatically discovers all three seasonalities unless the existing implementation and evidence establish that claim. The example should demonstrate the need for appropriate assessment and analytical choices, not claim capabilities that the tool does not provide.
+
+Also do not imply that MSTL and STL are interchangeable. If MSTL is mentioned, distinguish its multiple-seasonality capability from conventional single-seasonal STL.
+
+Insert:
+
+[AUTHOR PLACEHOLDER: Three-seasonality input series and known construction.]
+
+[AUTHOR PLACEHOLDER: Single-seasonal STL configuration and decomposition figure.]
+
+[AUTHOR PLACEHOLDER: Evidence of inadequately represented seasonal structure.]
+
+[AUTHOR PLACEHOLDER: tseda assessment and subsequent analytical interpretation.]
+
+### 5.3 Synthesize the examples
+
+After both examples, add a short synthesis explaining that they demonstrate two different risks:
+
+- Interpretation risk: a plausible decomposition can encourage an unsupported interpretation of stochastic variation.
+- Specification risk: a decomposition configured for an incomplete representation of the signal can leave important structure inadequately represented.
+
+Together, these examples motivate the need for an assessment methodology before selecting and interpreting decomposition methods.
+
+Do not describe these examples as a comprehensive benchmark or formal ablation study. They are a comparative methodological demonstration of the practical problem addressed by tseda.
+
+## 6. Revisit the Abstract
+
+After revising the Introduction and Section 2, revise the Abstract to reflect the actual contribution.
+
+The abstract should:
+
+- Identify exploratory assessment of regularly sampled time series as the problem.
+- Explain the risk of interpreting apparent structure without prior assessment.
+- Present tseda as a reproducible methodology integrating SSA and established statistical procedures.
+- Explain that the methodology guides the analyst's decisions about further structural characterization and interpretation.
+- Summarize the existing simulation and real-world evaluation.
+- State the methodological contribution without claiming a new estimator or universal process classifier.
+
+Retain the existing numerical results and their qualifications. Do not alter reported evaluation

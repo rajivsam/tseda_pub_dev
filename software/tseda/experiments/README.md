@@ -62,7 +62,7 @@ random walk and drifted random walk, trend-only, trend-plus-period-7, and mixed
 trend or seasonality with AR(1) errors. It excludes PELT, terminal-regime,
 active-scope, variance-shift, and change-point outcomes from the routing matrix.
 
-## Persistence-cutoff sensitivity
+## Window-refinement tau sensitivity
 
 Run a low-count smoke test:
 
@@ -70,29 +70,27 @@ Run a low-count smoke test:
 ./run_sensitivity_analysis.sh --smoke
 ```
 
-Run the full paired study with 200 series per DGP and three cutoff settings:
+Run the full paired study with 200 series and four tau settings:
 
 ```bash
 ./rerun_sensitivity_analysis.sh --replications 200
 ```
 
-The runner clears `results/sensitivity/` before every run. It evaluates a
-single configured Stage 2 persistence-score cutoff at 6.0 (stricter), 5.0
-(default), and 4.0 (looser). The paired cases are AR(1) phi=0.8 and trend plus
-period 7 with AR(1) phi=0.5 errors, each at N=150.
+The runner clears `results/sensitivity/` before every run. It evaluates
+`window_refinement.min_tail_spread` at 0.15, 0.10 (default), 0.05, and 0.03.
+The paired case is trend plus period 7 with additive Gaussian noise and SNR=1.5.
 
 It writes:
 
-- `persistence_sensitivity_raw.csv`
-- `persistence_sensitivity_summary.csv`
-- `persistence_sensitivity_confirmation.csv`
-- `persistence_sensitivity_confirmation_summary.csv`
+- `tau_sensitivity_raw.csv`
+- `tau_sensitivity_summary.csv`
+- `tau_sensitivity_confirmation.csv`
+- `tau_sensitivity_confirmation_summary.csv`
 - `sensitivity_report.md`
 
-The summary applies a predeclared rule: false structure for AR(1) phi=0.8 must
-stay at or below 5%; among qualifying cutoffs, the one routing the most mixed
-series to `structure` is selected. The selected setting and default are confirmed
-on fresh seeds.
+The summary reports mean SSA window, observation-scale explained and noise
+variance, noise component count and spectral share, and residual Durbin-Watson.
+The default and smallest threshold are confirmed on fresh seeds.
 
 ## Real-world comparison
 

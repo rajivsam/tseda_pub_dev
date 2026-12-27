@@ -1,0 +1,3 @@
+setting,tau,seed_stream,sample_length,replication,seed,ssa_window,grouping_status,grouping_error,signal_component_count,noise_component_count,noise_spectral_share_percent,observation_scale_explained_variance_percent,observation_scale_noise_variance_percent,durbin_watson,dw_in_range
+default,0.1,confirmation_seed_stream,200,0,20261126,5,complete,,2,3,14.371524736149194,92.91142964747601,7.088570352523988,1.9856947710046784,True
+stricter_smallest,0.03,confirmation_seed_stream,200,0,20261126,5,complete,,2,3,14.371524736149194,92.91142964747601,7.088570352523988,1.9856947710046784,True

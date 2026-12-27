@@ -3,7 +3,7 @@
 ## Public reproduction quick start
 
 This repository contains the publication materials and the submitted `tseda`
-5.1.1 source snapshot. Use the immutable submission tag, not the moving
+5.2 source snapshot. Use the immutable submission tag, not the moving
 `master` branch:
 
 ```bash
@@ -42,9 +42,9 @@ make process-screening-smoke
 This uses one replication per frozen generator cell and writes to
 `results/process-screening-smoke/`; it does not replace the reported full study.
 
-### 2. Persistence-cutoff sensitivity study
+### 2. Window-refinement tau sensitivity study
 
-Run the paired 200-replicate-per-DGP study reported in the manuscript:
+Run the paired 200-replicate study reported in the manuscript:
 
 ```bash
 make sensitivity-analysis
@@ -90,7 +90,7 @@ This invokes
 |---|---|---|---|
 | Package verification | `make test-tseda` | Same | Package pytest suite |
 | Synthetic process routing | `make process-screening-5` | `make process-screening-smoke` | `results/process-screening-validation/` |
-| Persistence-cutoff sensitivity | `make sensitivity-analysis` | `make sensitivity-analysis-smoke` | `results/sensitivity/` |
+| Window-refinement tau sensitivity | `make sensitivity-analysis` | `make sensitivity-analysis-smoke` | `results/sensitivity/` |
 | 10-series real-world benchmark | `make real-world-benchmark` | Package benchmark test | `results/real-world-benchmark/` |
 | SSA/STL/MSTL comparison | `make real-world-comparison` | Package comparison test | `results/real-world-benchmark/cross_method_variance_comparison.*` |
 

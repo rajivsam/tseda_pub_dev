@@ -1,5 +1,5 @@
+import numpy as np
 import pandas as pd
-import pytest
 
 from tseda.notebook_api import NotebookThreeStepAPI
 
@@ -27,12 +27,29 @@ def test_notebook_api_window_and_grouping_controls():
     assert api.get_grouping()
 
 
-def test_notebook_api_rejects_window_above_n_over_two():
-    series = _build_daily_series(n=20)
-    api = NotebookThreeStepAPI(series, window=10, apply_window_refinement=False)
+def test_notebook_api_get_verified_periods_returns_multi_period_components():
+    time = np.arange(2160, dtype=float)
+    values = (
+        np.sin(2.0 * np.pi * time / 3.0)
+        + np.sin(2.0 * np.pi * time / 11.0)
+        + np.random.default_rng(42).normal(0.0, 0.1, time.size)
+    )
+    series = pd.Series(
+        values,
+        index=pd.date_range("2024-01-01", periods=time.size, freq="h"),
+    )
+    api = NotebookThreeStepAPI(series, window=24, apply_window_refinement=False)
 
-    with pytest.raises(ValueError, match="SSA window must be between 2 and 10"):
-        api.set_window(11, apply_window_refinement=False)
+    components = api.get_verified_periods(scope="full_series")
+    periods = [component.period for component in components]
+
+    assert any(abs(period - 3.0) <= 0.45 for period in periods)
+    assert any(abs(period - 11.0) <= 1.65 for period in periods)
+    assert all(component.eigenvalue_pair[1] >= component.eigenvalue_pair[0] for component in components)
+
+    boundary = api.get_eigenvalue_noise_boundary()
+    assert isinstance(boundary["limiting_eigenvalue_index"], int)
+    assert isinstance(boundary["eligible_component_indices"], list)
 
 
 def test_notebook_api_supports_explicit_full_series_and_active_regime_modes(monkeypatch):

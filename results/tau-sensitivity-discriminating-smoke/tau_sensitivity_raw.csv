@@ -1,0 +1,5 @@
+setting,tau,seed_stream,sample_length,replication,seed,ssa_window,grouping_status,grouping_error,signal_component_count,noise_component_count,noise_spectral_share_percent,observation_scale_explained_variance_percent,observation_scale_noise_variance_percent,durbin_watson,dw_in_range
+looser_large,0.15,validation_seed_stream,200,0,20261217,5,error,Trend/Seasonality reconstructed signal is unavailable.,0,0,,,,,False
+default,0.1,validation_seed_stream,200,0,20261217,10,complete,,9,1,4.4369768807131615,98.76600891090901,1.233991089090992,2.405959533737935,True
+stricter_small,0.05,validation_seed_stream,200,0,20261217,10,complete,,9,1,4.4369768807131615,98.76600891090901,1.233991089090992,2.405959533737935,True
+stricter_smallest,0.03,validation_seed_stream,200,0,20261217,20,complete,,3,17,45.40666626762027,59.06167133655107,40.93832866344893,2.287484807544722,True

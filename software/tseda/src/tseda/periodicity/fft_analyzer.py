@@ -4,6 +4,7 @@ import numpy as np
 from scipy.signal import lombscargle
 import matplotlib.pyplot as plt
 from pandas import DataFrame, Series
+from scipy.signal import find_peaks
 
 
 class FFT_Analyzer:
@@ -36,13 +37,32 @@ class FFT_Analyzer:
         Returns:
             Tuple of (period grid, power spectrum, best period).
         """
-        self.freqs = np.linspace(self.fmin*2*np.pi, self.fmax*2*np.pi, self.num_freqs)
-        self.power = lombscargle(self._df["t"], self._df["signal_centered"], self.freqs, normalize=True)
-        self.periods = 2 * np.pi / self.freqs
+        # Lomb-Scargle angular frequencies are cycles per sample; do not add
+        # an extra 2*pi factor when constructing the search grid.
+        self.freqs = np.linspace(self.fmin, self.fmax, self.num_freqs)
+        self.power = lombscargle(self._df["t"], self._df["signal_centered"], 2*np.pi*self.freqs, normalize=True)
+        self.periods = 1.0 / self.freqs
         
         best_idx = np.argmax(self.power)
         self.best_period = self.periods[best_idx]
         return self.periods, self.power, self.best_period
+
+    def find_periods(self, max_periods: int = 8, min_separation: float = 0.10) -> list[tuple[float, float]]:
+        """Return ranked local period peaks while preserving periodogram behavior."""
+        if self.periods is None or self.power is None:
+            self.periodogram()
+
+        peak_indices, _ = find_peaks(np.asarray(self.power))
+        ranked_indices = sorted(peak_indices, key=lambda index: (-float(self.power[index]), index))
+        ranked: list[tuple[float, float]] = []
+        for index in ranked_indices:
+            period = float(self.periods[index])
+            if any(abs(period - existing) / max(period, existing) <= min_separation for existing, _ in ranked):
+                continue
+            ranked.append((period, float(self.power[index])))
+            if len(ranked) >= max(1, int(max_periods)):
+                break
+        return ranked
     
     def plot(self) -> None:
         """Render the periodogram plot using matplotlib.

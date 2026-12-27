@@ -51,18 +51,18 @@ fi
 rm -rf "$output_dir"
 mkdir -p "$output_dir"
 
-printf '[persistence sensitivity] Started: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-printf '[persistence sensitivity] Replications per DGP: %s\n' "$replications"
-printf '[persistence sensitivity] Sample length: %s\n' "$sample_length"
-printf '[persistence sensitivity] Output: %s\n' "$output_dir"
+printf '[tau sensitivity] Started: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+printf '[tau sensitivity] Replications: %s\n' "$replications"
+printf '[tau sensitivity] Sample length: %s\n' "$sample_length"
+printf '[tau sensitivity] Output: %s\n' "$output_dir"
 
 cd "$package"
 uv sync --frozen --python 3.13 --extra dev
 PYTHONPATH=src uv run --frozen python experiments/run_sensitivity_analysis.py \
-    --persistence-sensitivity \
+    --tau-sensitivity \
     --replications "$replications" \
     --sample-length "$sample_length" \
     --output-dir "$output_dir"
 
-printf '[persistence sensitivity] Completed: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-printf '[persistence sensitivity] Report: %s/sensitivity_report.md\n' "$output_dir"
+printf '[tau sensitivity] Completed: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+printf '[tau sensitivity] Report: %s/sensitivity_report.md\n' "$output_dir"

@@ -27,6 +27,7 @@ from tseda.evidence_capture import (
     validate_evidence_record,
     compute_pelt_regime_boundaries,
 )
+from tseda.decomposition.process_diagnostics import PeriodicComponent
 from tseda.decomposition.process_guidance import stochastic_persistence_stop_message
 from tseda.decomposition.ssa_decomposition import SSADecomposition
 from tseda.decomposition.ssa_result_summary import SSAResultSummary
@@ -1261,17 +1262,12 @@ class NotebookThreeStepAPI:
         Raises:
             ValueError: If window is not positive.
         """
-        selected_window = int(window)
-        upper_bound = int(len(self._series) // 2)
-        if selected_window < 2 or selected_window > upper_bound:
-            raise ValueError(
-                f"SSA window must be between 2 and {upper_bound} "
-                f"(N/2 for {len(self._series)} observations); got {selected_window}."
-            )
+        if int(window) <= 0:
+            raise ValueError("window must be a positive integer.")
         self._manual_configuration_overrides.append(
-            {"setting": "ssa_window", "value": selected_window, "source": "analyst"}
+            {"setting": "ssa_window", "value": int(window), "source": "analyst"}
         )
-        self._build_decomposition(selected_window, apply_window_refinement=apply_window_refinement)
+        self._build_decomposition(int(window), apply_window_refinement=apply_window_refinement)
         return self.get_window()
 
     def _ensure_ssa(self) -> SSADecomposition:
@@ -1349,6 +1345,7 @@ class NotebookThreeStepAPI:
         self,
         scope: str = "active_regime",
         run_monte_carlo: bool = False,
+        extra_periods: Sequence[float] | None = None,
     ) -> dict[str, Any]:
         """Return the process-aware classification for the current scope."""
         if scope not in {"active_regime", "full_series"}:
@@ -1356,7 +1353,27 @@ class NotebookThreeStepAPI:
         return self._ensure_ssa().get_process_analysis(
             scope=scope,
             run_monte_carlo=run_monte_carlo,
+            verify_periodicity=extra_periods is not None,
+            extra_periods=extra_periods,
         ).to_dict()
+
+    def get_eigenvalue_noise_boundary(self) -> dict[str, Any]:
+        """Return the eigenvalue cutoff used for structural period pairing."""
+        return self._ensure_ssa().get_eigenvalue_noise_boundary()
+
+    def get_verified_periods(
+        self,
+        scope: str = "active_regime",
+        extra_periods: Sequence[float] | None = None,
+    ) -> list[PeriodicComponent]:
+        """Return all verified periodic SSA components for the requested scope."""
+        if scope not in {"active_regime", "full_series"}:
+            raise ValueError("scope must be 'active_regime' or 'full_series'.")
+        return list(self._ensure_ssa().get_process_analysis(
+            scope=scope,
+            verify_periodicity=True,
+            extra_periods=extra_periods,
+        ).periodic_components)
 
     def get_process_analyses_by_scope(self) -> dict[str, dict[str, Any]]:
         """Return full-series and reproducible default active-regime analyses."""

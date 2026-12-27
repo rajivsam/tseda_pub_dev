@@ -13,7 +13,10 @@ import pandas as pd
 from ssalib import SingularSpectrumAnalysis
 from statsmodels.tsa.stattools import adfuller, kpss
 
+from scipy.signal import find_peaks
+
 from tseda.config.config_loader import ConfigurationManager
+from tseda.decomposition.automatic_grouping_heuristic import AutomaticGroupingHeuristic
 
 _PROCESS_CACHE: dict[tuple[str, ...], ProcessAnalysisResult] = {}
 _PROCESS_CACHE_LIMIT = 32
@@ -270,6 +273,83 @@ def _fit_spectral_period(values: np.ndarray, min_cycles: float = 3.0) -> tuple[f
     return float(periods[best]), float(power[best] / np.sum(power[valid]))
 
 
+def _fit_spectral_period_peaks(
+    values: np.ndarray,
+    min_cycles: float = 3.0,
+    max_peaks: int = 8,
+) -> list[tuple[float, float]]:
+    """Return ranked local spectral periods for multi-period verification."""
+    values = np.asarray(values, dtype=float)
+    n = int(values.size)
+    if n < 8:
+        return []
+
+    x = np.arange(n, dtype=float)
+    detrended = values - np.polyval(np.polyfit(x, values, 1), x)
+    detrended = detrended - np.mean(detrended)
+    power = np.abs(np.fft.rfft(detrended)) ** 2
+    frequencies = np.fft.rfftfreq(n)
+    periods = np.divide(
+        1.0,
+        frequencies,
+        out=np.full_like(frequencies, np.inf),
+        where=frequencies > 0,
+    )
+
+    valid = (periods >= 2.0) & (periods <= n / max(min_cycles, 1.0))
+    valid_indices = np.flatnonzero(valid)
+    total_power = float(np.sum(power[valid_indices])) if valid_indices.size else 0.0
+    if total_power <= 0.0:
+        return []
+
+    local_indices, _ = find_peaks(power)
+    candidates = [int(index) for index in local_indices if bool(valid[index])]
+    candidates.extend([int(index) for index in valid_indices if index in (0, len(power) - 1)])
+    candidates = sorted(set(candidates), key=lambda index: (-float(power[index]), float(periods[index])))
+
+    ranked: list[tuple[float, float]] = []
+    peak_separation = float(ConfigurationManager.get("process_periodicity.peak_separation_period_ratio", 0.10))
+    for index in candidates:
+        period = float(periods[index])
+        if any(abs(period - existing) / max(period, existing) <= peak_separation for existing, _ in ranked):
+            continue
+        ranked.append((period, float(power[index] / total_power)))
+        if len(ranked) >= max(1, max_peaks):
+            break
+    return ranked
+
+
+def _structural_eigenvalue_indices(eigenvalues: np.ndarray) -> set[int]:
+    """Return eigenvalue indices inside the configured structural variance boundary."""
+    grouping = ConfigurationManager.get_section("grouping_heuristic")
+    eigenvalues = np.asarray(eigenvalues, dtype=float)
+    heuristic = AutomaticGroupingHeuristic(
+        eigenvalues=eigenvalues,
+        pool_selection_method=str(grouping.get("pool_selection_method", "kneedle")),
+        variance_threshold=float(grouping.get("variance_threshold", 0.05)),
+        pair_similarity_tolerance=float(grouping.get("pair_similarity_tolerance", 0.20)),
+        kneedle_min_distance=float(grouping.get("kneedle_min_distance", 0.03)),
+        min_signal_components=int(grouping.get("min_signal_components", 1)),
+        min_noise_components=int(grouping.get("min_noise_components", 2)),
+    )
+
+    eligible = set(heuristic.eligible_component_indices())
+    ratios = heuristic.explained_variance_ratios
+    threshold = float(grouping.get("variance_threshold", 0.05))
+    variance_eligible = {
+        index for index, ratio in enumerate(ratios)
+        if float(ratio) >= threshold
+    }
+
+    # The variance rule is the limiting noise-floor interpretation requested by
+    # multi-period discovery. Combine it with the kneedle pool so established
+    # grouping behavior remains available under both pool-selection modes.
+    eligible.update(variance_eligible)
+    if not eligible:
+        eligible.add(0)
+    return eligible
+
+
 def _period_strength_at(values: np.ndarray, period: float) -> float:
     """Return Fourier power share at the frequency nearest a candidate period."""
     values = np.asarray(values, dtype=float)
@@ -400,6 +480,7 @@ def _periodic_pair_evidence(
     window: int,
     scope: str,
     min_cycles_override: float | None = None,
+    eligible_eigenvalue_indices: set[int] | None = None,
 ) -> PeriodicComponent | None:
     min_period_strength = float(ConfigurationManager.get("process_periodicity.min_period_strength", 0.30))
     pair_tolerance = float(
@@ -436,9 +517,19 @@ def _periodic_pair_evidence(
     working_series = pd.Series(source_values, index=series.index)
     eigenvalues, _, _, _, model = _spectrum_features(working_series, window)
     leading = min(max(2, window - 1), 16)
+    enforce_eigenvalue_boundary = (
+        eligible_eigenvalue_indices is not None
+        and len(eligible_eigenvalue_indices) >= 2
+    )
+    if enforce_eigenvalue_boundary:
+        leading = min(leading, max(eligible_eigenvalue_indices, default=-1) + 2)
     best: PeriodicComponent | None = None
     for left in range(leading - 1):
         right = left + 1
+        if enforce_eigenvalue_boundary and (
+            left not in eligible_eigenvalue_indices or right not in eligible_eigenvalue_indices
+        ):
+            continue
         larger = max(float(eigenvalues[left]), float(eigenvalues[right]))
         if larger <= 0.0:
             continue
@@ -736,6 +827,7 @@ def analyze_process(
         cadence,
         str(run_monte_carlo),
         str(verify_periodicity),
+        repr(tuple(sorted(set(round(float(period), 8) for period in (extra_periods or []))))),
     )
     cached = _PROCESS_CACHE.get(cache_key)
     if cached is not None:
@@ -856,10 +948,7 @@ def analyze_process(
         and effective_diff_concentration is not None
         and effective_diff_concentration <= diff_concentration_max
     )
-    persistence_score_cutoff = float(
-        ConfigurationManager.get("process_classification.persistence_score_cutoff", 5.0)
-    )
-    persistence_supported = persistence_score >= persistence_score_cutoff or stationary_high_persistence
+    persistence_supported = persistence_score >= 5.0 or stationary_high_persistence
     min_trend_r_squared = float(
         ConfigurationManager.get(
             "process_classification.min_deterministic_trend_r_squared",
@@ -948,6 +1037,12 @@ def analyze_process(
     min_cycles = float(ConfigurationManager.get("process_periodicity.min_complete_cycles", 5.0))
     if verify_periodicity and dominant_period is not None and dominant_period >= 2 and n / dominant_period >= min_cycles:
         candidate_periods.append(float(dominant_period))
+    if verify_periodicity:
+        max_local_peaks = int(ConfigurationManager.get("process_periodicity.max_local_period_peaks", 6))
+        min_local_peak_strength = float(ConfigurationManager.get("process_periodicity.min_local_peak_strength", 0.02))
+        for peak_period, peak_strength in _fit_spectral_period_peaks(values, min_cycles=min_cycles, max_peaks=max_local_peaks):
+            if peak_strength >= min_local_peak_strength:
+                candidate_periods.append(float(peak_period))
     if verify_periodicity and extra_periods:
         candidate_periods.extend(float(period) for period in extra_periods if float(period) >= 2)
     candidate_periods = sorted(set(round(period, 8) for period in candidate_periods))
@@ -962,6 +1057,8 @@ def analyze_process(
         ConfigurationManager.get("process_periodicity.red_noise_null_replicates", 99)
     )
     rejected_period_notes: list[str] = []
+    eigenvalues, _, _, _, _ = _spectrum_features(clean_series, finite_window)
+    eligible_eigenvalue_indices = _structural_eigenvalue_indices(eigenvalues)
     for candidate in candidate_periods[: int(ConfigurationManager.get("process_compute.max_candidate_periods", 8))]:
         candidate_window = int(round(candidate))
         if candidate_window > n // 2 or candidate_window < 2:
@@ -971,6 +1068,7 @@ def analyze_process(
             candidate,
             candidate_window,
             scope,
+            eligible_eigenvalue_indices=eligible_eigenvalue_indices,
         )
         candidate_strength = _period_strength_at(values, candidate)
         minimum_candidate_strength = float(
@@ -1035,6 +1133,7 @@ def analyze_process(
                     candidate_window,
                     scope,
                     min_cycles_override=2.0,
+                    eligible_eigenvalue_indices=eligible_eigenvalue_indices,
                 )
                 if run_component is not None:
                     aggregate_components.append((run_component, len(run)))
@@ -1066,6 +1165,7 @@ def analyze_process(
                         candidate_window,
                         scope,
                         min_cycles_override=3.0,
+                        eligible_eigenvalue_indices=eligible_eigenvalue_indices,
                     )
                     if chunk_component is not None:
                         aggregate_components.append((chunk_component, len(chunk)))
@@ -1118,6 +1218,7 @@ def analyze_process(
                 harmonic_period,
                 finite_window,
                 scope,
+                eligible_eigenvalue_indices=eligible_eigenvalue_indices,
             )
             harmonic_strength = _period_strength_at(values, harmonic_period)
             minimum_harmonic_strength = float(
@@ -1219,10 +1320,7 @@ def analyze_process(
         and effective_diff_concentration is not None
         and effective_diff_concentration <= diff_concentration_max
     )
-    persistence_score_cutoff = float(
-        ConfigurationManager.get("process_classification.persistence_score_cutoff", 5.0)
-    )
-    persistence_supported = persistence_score >= persistence_score_cutoff or stationary_high_persistence
+    persistence_supported = persistence_score >= 5.0 or stationary_high_persistence
 
     persistent_components: list[PersistentComponent] = []
     min_trend_r_squared = float(

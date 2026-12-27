@@ -1,73 +1,60 @@
-# Persistence-Cutoff Sensitivity Design
+# Window-Refinement Tau Sensitivity Design
 
 ## Purpose
 
-Calibrate one Stage 2 persistence cutoff for a stated $N=150$, SNR 5 application.
-This replaces the broad r5, tau, half-life, and eigen-pair sensitivity sweep.
-No real-world benchmark series are used to select the cutoff.
+Evaluate the window-refinement threshold $\tau$ for a stated $N=200$, SNR 1.5 application.
+This replaces the prior Stage 2 persistence-cutoff study.
+No real-world benchmark series are used to select the threshold.
 
 ## Parameter
 
-The package exposes `process_classification.persistence_score_cutoff`.
-The hard-coded cutoff 5.0 is replaced with this configuration value while the
-existing high-persistence lag shortcut remains active.
+The package exposes `window_refinement.min_tail_spread`.
+The threshold $\tau$ is the minimum acceptable fraction of total eigenvalue
+variance explained by the smallest retained eigenvalue. The test values are:
 
-Test values:
+- 0.15;
+- default: 0.10;
+- 0.05;
+- 0.03.
 
-- stricter: 6.0;
-- default: 5.0;
-- looser: 4.0.
+## Paired synthetic case
 
-## Paired synthetic cases
+For each threshold, run 200 paired trend-plus-period-7 series with additive
+Gaussian noise and SNR 1.5. The same seed is used across all four
+settings.
 
-For each cutoff, run 200 paired series for:
+## Predeclared interpretation
 
-1. Stationary AR(1), $\phi=0.8$, reference route `persistence`;
-2. Trend plus period 7 with additive AR(1) $\phi=0.5$ errors, reference route
-   `structure`.
-
-Both DGPs use $N=150$. The mixed series uses SNR 5. The same seed is used for a
-case at all three cutoff settings.
-
-## Predeclared selection rule
-
-The AR(1) false-structure rate must be at or below 5%. Among all cutoff settings
-meeting the rule, select the setting routing the largest fraction of mixed
-series to `structure`. If no setting meets the rule, report that result; do not
-choose a cutoff visually or on the basis of the lowest observed false rate alone.
+For the paired design, record the SSA window, observation-scale reconstruction
+explained and noise variance, signal/noise component counts and pooled spectral
+share, and residual Durbin-Watson statistic. The threshold is supported when
+explained variance changes negligibly while lower thresholds add noise-pool
+components or variance and the residual remains in the 1.5--2.5 range. Do not
+select or endorse a threshold if the four settings produce no meaningful
+window or noise-pool difference.
 
 ## Confirmation
 
-Rerun only the default and selected cutoff on a separate fresh-seed stream.
-Report exact counts and Wilson 95% intervals for false structure and mixed-signal
-structure routing.
+Rerun the default and smallest threshold on a separate fresh-seed stream.
+Report means and paired differences from $\tau=0.10$.
 
 ## Outputs
 
 Write all artifacts under `results/sensitivity/` and start every run with an empty
 output directory:
 
-- `persistence_sensitivity_raw.csv`;
-- `persistence_sensitivity_summary.csv`;
-- `persistence_sensitivity_confirmation.csv`;
-- `persistence_sensitivity_confirmation_summary.csv`;
+- `tau_sensitivity_raw.csv`;
+- `tau_sensitivity_summary.csv`;
+- `tau_sensitivity_confirmation.csv`;
+- `tau_sensitivity_confirmation_summary.csv`;
 - `sensitivity_report.md`.
 
-The completed report table is:
-
-| Setting | AR(1) routed to structure | Mixed signal routed to structure | Meets rule? |
-|---|---:|---:|---|
-| Stricter | 12/200 (6.0%) | 200/200 (100.0%) | no |
-| Default | 12/200 (6.0%) | 200/200 (100.0%) | no |
-| Looser | 12/200 (6.0%) | 200/200 (100.0%) | no |
-
-Fresh-seed confirmation for the default: 17/200 AR(1) series route to structure
-(8.5%) and 200/200 mixed signals route to structure (100.0%). No tested cutoff
-met the predeclared 5% false-structure rule, so no cutoff is designated as a
-validated selection.
+The report table summarizes mean SSA window, explained variance, noise variance,
+noise component count, noise spectral share, and residual Durbin-Watson at each
+threshold.
 
 ## Scope and confirmation language
 
-The selected cutoff applies only to $N=150$, SNR 5 for the mixed signal, and the
-declared AR(1) and trend-plus-periodicity processes. Adopters should repeat the
-procedure with their own series lengths, noise levels, error costs, and parameters.
+The result applies only to $N=200$, SNR 1.5, and the declared trend-plus-periodicity
+process. Adopters should repeat the procedure with representative series, sample
+lengths, noise levels, and application conditions.

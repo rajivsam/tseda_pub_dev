@@ -13,7 +13,7 @@ Stages:
   --software     Run the package test suite
   --real-world   Run the 10-series real-world benchmark and white-noise control
   --simulation   Run the configurable process-screening study
-  --sensitivity  Run the paired persistence-cutoff sensitivity study
+  --sensitivity  Run the paired window-refinement tau sensitivity study
   --comparison   Run the SSA/STL/MSTL real-world comparison
   --all          Run every reproduction stage
 EOF
