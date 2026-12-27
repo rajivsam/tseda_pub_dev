@@ -15,6 +15,7 @@ clean-manuscript:
 csda-submission: clean-csda-submission
 	mkdir -p paper/submission
 	cp paper/manuscript.tex paper/submission/manuscript.tex
+	sed -i 's|\\input{../results/sensitivity/tau_sensitivity.tex}|\\input{../../results/sensitivity/tau_sensitivity.tex}|g' paper/submission/manuscript.tex
 	cp paper/references.bib paper/submission/references.bib
 	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf paper/coffee_stl_default.png paper/synthetic_stl_tseda_3h_11h_24h.png paper/submission/
 	cp /usr/share/texlive/texmf-dist/tex/latex/elsarticle/elsarticle.cls paper/submission/

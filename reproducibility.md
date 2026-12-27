@@ -9,7 +9,7 @@ This repository contains the publication materials and the submitted `tseda`
 ```bash
 mkdir tseda-evaluation
 cd tseda-evaluation
-git clone --branch v1.0.1-submission --depth 1 \
+git clone --branch v1.0.2-submission --depth 1 \
   https://github.com/rajivsam/tseda_pub_dev.git
 cd tseda_pub_dev
 ```

@@ -5,6 +5,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 package="$root/software/tseda"
 output_dir="$root/results/sensitivity"
 replications=200
+sample_length=200
 mode="full"
 
 while [[ $# -gt 0 ]]; do
@@ -28,6 +29,14 @@ while [[ $# -gt 0 ]]; do
             ;;
         --output-dir=*)
             output_dir="${1#*=}"
+            shift
+            ;;
+        --sample-length)
+            sample_length="$2"
+            shift 2
+            ;;
+        --sample-length=*)
+            sample_length="${1#*=}"
             shift
             ;;
         *)
@@ -60,6 +69,7 @@ printf '[tau sensitivity rerun] Running analysis...\n'
 PYTHONPATH=src uv run --frozen python experiments/run_sensitivity_analysis.py \
     --tau-sensitivity \
     --replications "$replications" \
+    --sample-length "$sample_length" \
     --output-dir "$output_dir"
 
 printf '[sensitivity rerun] Generating SHA-256 manifest...\n'
@@ -69,6 +79,7 @@ files=(
     "$output_dir/tau_sensitivity_summary.csv"
     "$output_dir/tau_sensitivity_confirmation.csv"
     "$output_dir/tau_sensitivity_confirmation_summary.csv"
+    "$output_dir/tau_sensitivity.tex"
     "$output_dir/sensitivity_report.md"
 )
 sha256sum "${files[@]}" > "$manifest"
