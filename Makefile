@@ -1,4 +1,4 @@
-\.PHONY: manuscript clean-manuscript csda-submission clean-csda-submission covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 process-screening-smoke reproduce-submission check-submission-size
+\.PHONY: manuscript clean-manuscript jss-submission clean-jss-submission covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 process-screening-smoke reproduce-submission check-submission-size
 
 UPSTREAM := software/tseda
 SAMPLE_LENGTH ?= 200
@@ -6,27 +6,28 @@ PROCESS_SCREENING_RUNS ?= 100
 PROCESS_SCREENING_BATCH ?= 50
 PROCESS_SCREENING_SEED ?= validation_seed_stream
 
-manuscript:
+manuscript: check-sensitivity-manuscript
 	cd paper && latexmk -pdf -interaction=nonstopmode -halt-on-error manuscript.tex
+
+check-sensitivity-manuscript:
+	python3 -c "import csv, pathlib; src=pathlib.Path('paper/manuscript.tex').read_text(); rows=list(csv.DictReader(open('results/sensitivity/tau_sensitivity_summary.csv'))); values=[f\"{float(r['observation_scale_explained_variance_percent_mean']):.2f}\\\\%\" for r in rows]+[f\"{float(r['durbin_watson_mean']):.2f}\" for r in rows]+[str(int(r['noise_component_count_median'])) for r in rows]; missing=[v for v in values if v not in src]; assert not missing, f'Manuscript sensitivity values differ from experiment CSV: {missing}'"
 
 clean-manuscript:
 	cd paper && rm -f *.aux *.bbl *.blg *.fdb_latexmk *.fls *.log *.out *.synctex.gz
 
-csda-submission: clean-csda-submission
+jss-submission: clean-jss-submission
 	mkdir -p paper/submission
 	cp paper/manuscript.tex paper/submission/manuscript.tex
-	sed -i 's|\\input{../results/sensitivity/tau_sensitivity.tex}|\\input{../../results/sensitivity/tau_sensitivity.tex}|g' paper/submission/manuscript.tex
 	cp paper/references.bib paper/submission/references.bib
+	cp paper/jss.cls paper/jss.bst paper/jsslogo.jpg paper/submission/
 	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf paper/coffee_stl_default.png paper/synthetic_stl_tseda_3h_11h_24h.png paper/submission/
-	cp /usr/share/texlive/texmf-dist/tex/latex/elsarticle/elsarticle.cls paper/submission/
-	cp /usr/share/texlive/texmf-dist/bibtex/bst/elsarticle/elsarticle-harv.bst paper/submission/
 	cd paper/submission && latexmk -pdf -interaction=nonstopmode -halt-on-error manuscript.tex
 
-clean-csda-submission:
+clean-jss-submission:
 	mkdir -p paper/submission
 	rm -f paper/submission/*.aux paper/submission/*.bbl paper/submission/*.blg \
 		paper/submission/*.fdb_latexmk paper/submission/*.fls paper/submission/*.log \
-		paper/submission/*.out paper/submission/*.synctex.gz paper/submission/*.pdf
+		paper/submission/*.out paper/submission/*.synctex.gz paper/submission/*.spl paper/submission/*.pdf
 
 covering-letter:
 	cd paper/covering_letter && latexmk -pdf -interaction=nonstopmode -halt-on-error covering_letter.tex
@@ -43,9 +44,9 @@ clean-arxiv:
 arxiv: clean-arxiv
 	mkdir -p arxiv/images
 	cp paper/references.bib arxiv/references.bib
-	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf paper/coffee_stl_default.png paper/synthetic_stl_tseda_3h_11h_24h.png arxiv/
+	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf paper/coffee_stl_default.png paper/synthetic_stl_tseda_3h_11h_24h.png arxiv/images/
 	printf '\\def\\ARXIVBUILD{1}\n' > arxiv/manuscript.tex.tmp
-	perl -0pe 's|\\graphicspath\{\{\\\./\}\}|\\graphicspath{{./}}|g' paper/manuscript.tex >> arxiv/manuscript.tex.tmp
+	perl -0pe 's#\\graphicspath\{\{\\\./\}\}#\\graphicspath{{./images/}}#g; s#\]\{Fig1\.png\}#]{images/Fig1.png}#g; s#\]\{Fig2\.png\}#]{images/Fig2.png}#g; s#\]\{Fig3\.pdf\}#]{images/Fig3.pdf}#g; s#\]\{coffee_stl_default\.png\}#]{images/coffee_stl_default.png}#g; s#\]\{synthetic_stl_tseda_3h_11h_24h\.png\}#]{images/synthetic_stl_tseda_3h_11h_24h.png}#g' paper/manuscript.tex >> arxiv/manuscript.tex.tmp
 	mv arxiv/manuscript.tex.tmp arxiv/manuscript.tex
 	cd arxiv && \
 		pdflatex -jobname=manuscript -interaction=nonstopmode -halt-on-error manuscript.tex && \
