@@ -1,6 +1,7 @@
-\.PHONY: manuscript clean-manuscript jss-submission clean-jss-submission covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 process-screening-smoke reproduce-submission check-submission-size
+.PHONY: manuscript clean-manuscript jss-submission clean-jss-submission covering-letter clean-covering-letter arxiv clean-arxiv sync test-tseda real-world-benchmark real-world-comparison real-world-comparison-shell sensitivity-analysis sensitivity-analysis-smoke sensitivity-analysis-rerun process-screening-5 process-screening-smoke reproduce-submission check-submission-size checksums jss-bundle
 
 UPSTREAM := software/tseda
+PYTHON_VERSION ?= 3.13
 SAMPLE_LENGTH ?= 200
 PROCESS_SCREENING_RUNS ?= 100
 PROCESS_SCREENING_BATCH ?= 50
@@ -55,10 +56,10 @@ arxiv: clean-arxiv
 		pdflatex -jobname=manuscript -interaction=nonstopmode -halt-on-error manuscript.tex
 
 sync:
-	uv sync --frozen
+	uv sync --frozen --python $(PYTHON_VERSION)
 
 test-tseda:
-	cd $(UPSTREAM) && uv sync --frozen --python 3.13 --extra dev
+	cd $(UPSTREAM) && uv sync --frozen --python $(PYTHON_VERSION) --extra dev
 	cd $(UPSTREAM) && PYTHONPATH=src uv run --frozen pytest -q
 
 process-screening-5:
@@ -76,30 +77,38 @@ process-screening-smoke:
 	bash $(UPSTREAM)/experiments/run_process_assessment_study.sh
 
 real-world-benchmark:
-	bash software/tseda/experiments/run_real_world_benchmark.sh
+	bash $(UPSTREAM)/experiments/run_real_world_benchmark.sh
 
 real-world-comparison:
-	cd software/tseda && uv sync --frozen --python 3.13 --extra dev
-	cd software/tseda && PYTHONPATH=src uv run --frozen pytest -q tests/test_comparison_validation_similar_methods.py
-	cd software/tseda && PYTHONPATH=src uv run --frozen python experiments/run_real_world_comparison.py
+	cd $(UPSTREAM) && uv sync --frozen --python $(PYTHON_VERSION) --extra dev
+	cd $(UPSTREAM) && PYTHONPATH=src uv run --frozen pytest -q tests/test_comparison_validation_similar_methods.py
+	cd $(UPSTREAM) && PYTHONPATH=src uv run --frozen python experiments/run_real_world_comparison.py
 
 real-world-comparison-shell:
-	bash software/tseda/experiments/run_real_world_comparison.sh
+	bash $(UPSTREAM)/experiments/run_real_world_comparison.sh
 
 sensitivity-analysis:
-	bash software/tseda/experiments/run_sensitivity_analysis.sh --replications 200 --sample-length $(SAMPLE_LENGTH)
+	bash $(UPSTREAM)/experiments/run_sensitivity_analysis.sh --replications 200 --sample-length $(SAMPLE_LENGTH)
 
 sensitivity-analysis-smoke:
-	bash software/tseda/experiments/run_sensitivity_analysis.sh --smoke --sample-length $(SAMPLE_LENGTH)
+	bash $(UPSTREAM)/experiments/run_sensitivity_analysis.sh --smoke --sample-length $(SAMPLE_LENGTH)
 
 sensitivity-analysis-rerun:
-	bash software/tseda/experiments/rerun_sensitivity_analysis.sh
+	bash $(UPSTREAM)/experiments/rerun_sensitivity_analysis.sh
 
 reproduce-submission:
-	bash software/tseda/experiments/reproduce_submission.sh --all
+	bash $(UPSTREAM)/experiments/reproduce_submission.sh --all
 
 check-submission-size:
 	python3 scripts/check_submission_size.py
+
+jss-bundle: check-submission-size
+	rm -f tseda_jss_replication.zip
+	zip -r tseda_jss_replication.zip . \
+		-x '.git*' '.venv*' '__pycache__*' '.pytest_cache*' \
+		'*__pycache__*' '*.pytest_cache*' \
+		'*.aux' '*.log' '*.fdb_latexmk' '*.fls' '*.synctex.gz' \
+		'tseda_jss_replication.zip'
 
 checksums:
 	sha256sum pyproject.toml uv.lock \

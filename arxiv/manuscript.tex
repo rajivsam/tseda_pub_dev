@@ -37,6 +37,7 @@
 
   \newenvironment{CodeChunk}{}{}
   \DefineVerbatimEnvironment{CodeInput}{Verbatim}{fontshape=sl}
+  \DefineVerbatimEnvironment{CodeOutput}{Verbatim}{fontshape=sl}
 
   \providecommand{\email}[1]{\href{mailto:#1}{\nolinkurl{#1}}}
 \fi
@@ -44,6 +45,10 @@
 \providecommand{\pkg}[1]{\texttt{#1}}
 \providecommand{\code}[1]{{\ttfamily\hyphenchar\font=-1\detokenize{#1}}}
 \providecommand{\proglang}[1]{\textsf{#1}}
+\ifdefined\ARXIVBUILD
+\else
+  \DefineVerbatimEnvironment{CodeOutput}{Verbatim}{fontshape=sl}
+\fi
 
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
@@ -51,11 +56,14 @@
 \graphicspath{{./}}
 
 \newcommand{\manuscriptabstract}{%
-Analysts examining an unfamiliar, regularly sampled time series must distinguish supported deterministic structure from stochastic persistence and diffuse noise before selecting a decomposition or forecasting model.
+\pkg{tseda} offers a reproducible pre-modelling workflow that helps analysts decide whether to \code{proceed}, \code{stop}, or \code{qualify} the deterministic decomposition of a regularly sampled time series.
+The open-source \proglang{Python} package combines Singular Spectrum Analysis (SSA) with persistence diagnostics and PELT change-point screening to evaluate signal organization over full-history and active-regime scopes.
+The workflow also records the settings and evidence behind each decision and, when it finds supported structure, separates trend, periodic, and noise components.
 
-We present \pkg{tseda}, an open-source \proglang{Python} package and reproducible methodology for exploratory time-series assessment. It combines Singular Spectrum Analysis (SSA) with persistence diagnostics and PELT change-point screening to evaluate signal organization across full-history and active-regime scopes. The workflow records auditable \code{proceed}, \code{stop}, and \code{qualify} decisions and, when structure is supported, decomposes the series into trend, periodic, and noise components.
-
-Across 25,500 synthetic series, \pkg{tseda} achieved 94.30\% recall for deterministic structure. Controlled sensitivity studies show how window and threshold settings affect reconstruction and residual behavior. On 10 real-world datasets, \pkg{tseda} matched all declared process references and recovered all 6 documented periods within 15\%. Together, these studies provide a basis for configuring the workflow to the operating characteristics of a specific deployment.
+Across 25,500 synthetic series, \pkg{tseda} recalled 94.30\% of deterministic structure.
+Controlled sensitivity studies measured how window and threshold settings affect reconstruction and residual behaviour.
+Across 10 real-world datasets, the workflow matched all declared process references and recovered all 6 documented periods within 15\%.
+These findings support application-specific calibration rather than universal claims about process accuracy.
 }
 
 \title{Exploratory Assessment of Time Series: A Reproducible Methodology for Evaluating Signal Structure}
@@ -98,20 +106,14 @@ Across 25,500 synthetic series, \pkg{tseda} achieved 94.30\% recall for determin
 
 \section{Introduction}\label{introduction}
 
-A practitioner or researcher receiving an unfamiliar, regularly sampled time
-series must determine whether apparent smoothness or repetition is supported
-before selecting a decomposition or forecasting model. Smooth low-frequency
-patterns can arise from stochastic persistence, finite samples can produce
-unstable-looking cycles, and diffuse noise can obscure meaningful variation.
-Established procedures address these aspects separately, but a systematic way
-is needed to combine their evidence and route further analysis.
+An analyst should establish whether apparent smoothness or repetition has empirical support before selecting a decomposition or forecasting model.
+Smooth low-frequency patterns can arise from stochastic persistence, short records can produce unstable-looking cycles, and diffuse noise can obscure meaningful variation.
+Established methods examine these problems separately, but analysts still need a consistent way to combine their evidence and choose the next step.
+\pkg{tseda} provides this integrated assessment for regularly sampled time series.
+The open-source implementation combines SSA with persistence, spectral, residual, periodicity, and scope diagnostics, then assigns \code{proceed}, \code{stop}, or \code{qualify} and records the evidence that informs the decision.
 
-\pkg{tseda} is a reproducible exploratory assessment methodology and open-source
-implementation for regularly sampled time series. It combines SSA with
-established persistence, spectral, residual, periodicity, and scope diagnostics
-to distinguish diffuse noise and stochastic persistence from supported
-structure, assign \code{proceed}, \code{stop}, or \code{qualify} actions, and
-record the evidence used for subsequent modelling or interpretation.
+The initial process assessment routes a series to \code{noise}, \code{persistence}, \code{structure}, or \code{unidentified}.
+\code{Stop} and \code{proceed} mark the principal action; \code{qualify} marks evidence that requires analyst review.
 
 \begin{figure}
 \centering
@@ -120,69 +122,24 @@ record the evidence used for subsequent modelling or interpretation.
 \label{fig:motivating-comparison}
 \end{figure}
 
-Monthly car sales in Figure~\ref{fig:motivating-comparison} illustrate supported structure, whereas coffee prices illustrate
-why stochastic persistence stops deterministic decomposition. The worked examples
-are discussed in Section~\ref{worked-examples}.
-
-We distinguish \textbf{deterministic structure}, a trend or repeating pattern
-supported strongly enough to separate it from random fluctuation;
-\textbf{stochastic persistence}, sustained level dependence that can produce
-low-frequency shapes resembling trend; and \textbf{diffuse noise}, variation
-without a supported trend or repeating component.
-
-An operational workflow may reassess the same evolving signal at successive
-planning intervals. We call a contiguous interval a \textbf{regime} (Section~\ref{regimes-and-analytical-scope}). \pkg{tseda} records both full-history evidence and evidence
-from an active scope, with full-history results addressing retrospective
-questions and active-scope results addressing recent behaviour. Periodicity
-is a recurring interval in observations; seasonality is the domain
-interpretation of that recurrence.
+The motivating comparison in Figure~\ref{fig:motivating-comparison} contrasts monthly car sales, which support deterministic structure, with coffee prices, which stochastic persistence makes unsuitable for deterministic decomposition.
+Section~\ref{worked-examples} examines these examples in detail.
+The results also distinguish deterministic structure, stochastic persistence, and diffuse noise.
+Deterministic structure includes trends or repeating patterns strong enough to separate from random fluctuation.
+Stochastic persistence describes sustained level dependence that can create low-frequency shapes resembling trend.
+Diffuse noise describes variation with no supported trend or repeating component.
 
 \subsection{Contribution}\label{contribution}
 
-We present a systematic and
-reproducible approach to exploratory assessment of regularly sampled time series,
-integrating established statistical procedures and the mathematical properties of
-Singular Spectrum Analysis into an evidence-based process for evaluating signal
-structure. The methodology addresses the analytical decisions that precede
-decomposition and modelling: whether apparent structure is supported, which forms
-of variation warrant further examination, and whether the available evidence
-justifies proceeding with interpretation. The accompanying open-source
-implementation makes this process operational, traceable, and repeatable.
+This paper presents a systematic and reproducible approach to exploratory time-series assessment.
+It integrates established statistical procedures with Singular Spectrum Analysis to evaluate structure before decomposition and modelling.
+The workflow answers whether apparent structure has support, which variation merits further study, and whether available evidence justifies interpretation.
+It also makes pre-modelling choices explicit and configurable, while preserving expert judgment and separating process evidence from component meaning.
 
-The need arises across operational roles. A process analyst in manufacturing or
-chemical processing may monitor a signal at a recurring planning cadence. A
-site reliability engineer may track application performance or machine-learning
-errors over time. A supply-chain analyst may monitor material prices and usage.
-In each setting, the signal may change, stochastic variation may be present,
-and the analyst may be unfamiliar with both the domain and time-series
-preprocessing. Supported deterministic behaviour can have direct operational or
-business implications.
-
-\pkg{tseda} operationalizes this need through an integrated exploratory
-assessment process. It evaluates spectral organization and persistence,
-assesses structural and periodic evidence, reviews residual and scope behaviour,
-and records the resulting analytical action. These procedures make previously
-implicit choices explicit and configurable while preserving expert judgment and
-the distinction between process evidence and component meaning.
-
-The paper makes three contributions:
-
-\textbf{Integrated exploratory assessment methodology.} \pkg{tseda} first
-assesses whether a series is diffuse noise, stochastic persistence, or supported
-deterministic structure. Noise and persistence routes stop decomposition, while
-supported deterministic structure proceeds to component extraction and
-periodicity assessment, noise and residual characterization, change-point
-analysis in extracted components, direct comparison of the SSA decomposition
-with STL/MSTL for validation, and manual window or grouping overrides within
-an ordered, evidence-based process.
-
-\textbf{Reproducible and auditable software implementation.} The implementation
-records the scope, settings, diagnostics, route, and analytical action so that
-an assessment can be reviewed and repeated.
-
-\textbf{Simulation and real-world evaluation of operating characteristics.}
-The evaluation reports process-routing and downstream evidence under declared
-settings and benchmarks, supporting application-specific calibration.
+The need arises across operational roles.
+A process analyst in manufacturing or chemical processing may monitor recurring signals, a site reliability engineer may track application performance or machine-learning errors, and a supply-chain analyst may monitor material prices and usage.
+In each setting, the signal may change and stochastic variation may obscure the pattern.
+Supported deterministic behaviour can therefore carry direct operational or business implications.
 
 \pkg{tseda} addresses this pre-modelling need by using the spectral characterization of SSA described in the research literature
 \citep{golyandina2001ssa, golyandina2010parameters} to establish the context
@@ -215,55 +172,27 @@ Configurable heuristic thresholds for local calibration & Uses application-speci
 \end{tabular}
 \end{table}
 
-\section{Statistical framework and
-workflow}\label{statistical-framework-and-workflow}
+\section{Statistical framework and workflow}\label{statistical-framework-and-workflow}
 
-The methodology proceeds through six stages:
-
-\begin{enumerate}
-\item receive and validate a regularly sampled series;
-\item establish the SSA representation and analysis window;
-\item route the series to diffuse noise, stochastic persistence, organized structure, or unidentified evidence;
-\item for supported structure, extract trend, periodic, and noise components;
-\item verify period support and characterize residual behaviour;
-\item assign a \code{proceed}, \code{stop}, or \code{qualify} action, with optional change-point or decomposition comparisons, and record the evidence.
-\end{enumerate}
-
-Process assessment produces an initial route: \code{noise}, \code{persistence},
-\code{structure}, or \code{unidentified}. It then supports an analytical action:
-\code{stop}, \code{proceed}, or \code{qualify}. Initial routing evidence and, where relevant,
-component, periodicity, residual, and scope evidence inform the action; these
-actions do not retroactively change the initial route. The route and action are
-connected parts of one assessment process, not independent methodological
-layers.
-The \hyperref[algorithm-and-diagnostic-glossary]{algorithm and diagnostic glossary}
-defines unfamiliar terms.
+The methodology assesses a series before it decomposes or models the series.
+It first validates a regularly sampled input and establishes the SSA representation and analysis window.
+It then assigns a process route of \code{noise}, \code{persistence}, \code{structure}, or \code{unidentified}.
+For supported structure, the workflow extracts trend, periodic, and noise components and verifies period support and residual behaviour.
+It finally assigns \code{proceed}, \code{stop}, or \code{qualify}, with change-point or decomposition comparisons when relevant, and records the evidence.
+Routing evidence determines the initial route; component, periodicity, residual, and scope evidence inform the action without retroactively changing that route.
+The \hyperref[algorithm-and-diagnostic-glossary]{algorithm and diagnostic glossary} defines unfamiliar terms.
 
 
 \subsection{SSA decomposition}\label{ssa-decomposition}
 
-Let \(y=(y_1,\ldots,y_N)\) denote the observations in the selected
-analytical scope. Singular spectrum analysis (SSA) represents the series
-using overlapping segments of length \(L\), where \(1 < L < N\). The resulting
-patterns are ranked by how much variance they carry.
-
-The ordered pattern strengths form the \textbf{eigenspectrum}. Their
-concentration and decay help assess whether the selected series appears
-organized or diffuse. They also change after first differencing, which is
-useful when screening for stochastic persistence.
-
-SSA is central to the methodology because its mathematical representation
-makes spectral concentration, eigentriples, reconstructed components, and the
-organization of variation available for assessment. It therefore has two linked
-uses. It first supplies a spectrum for process assessment. After that assessment
-permits decomposition, it can divide the spectrum into trend, periodic, or
-residual components and reconstruct those components. Established inferential
-procedures, including ADF and KPSS, provide complementary evidence about
-persistence and stationarity. The methodology combines these complementary forms
-of evidence into an ordered assessment while retaining the limitations of the
-available observations.
-\subsubsection{Window selection and trajectory
-construction}\label{window-selection-and-trajectory-construction}
+SSA represents a series by dividing it into overlapping segments and ranking the resulting patterns by variance.
+Let \(y=(y_1,\ldots,y_N)\) denote observations in the selected analytical scope, and let \(L\), where \(1<L<N\), denote segment length.
+The ordered pattern strengths form the \textbf{eigenspectrum}.
+Their concentration and decay indicate whether the series appears organized or diffuse, and they change after first differencing to support persistence screening.
+SSA has two related uses: it supplies a spectrum for process assessment and, only after that assessment permits decomposition, divides the spectrum into trend, periodic, and residual components.
+ADF and KPSS provide complementary evidence about stationarity and persistence.
+The workflow combines these evidence sources without treating any individual result as conclusive.
+\subsubsection{Window selection and trajectory construction}\label{window-selection-and-trajectory-construction}
 
 For a series of length \(N\), SSA constructs and decomposes a trajectory
 matrix with window length \(L\). The principal computation is an eigenvalue
@@ -291,7 +220,7 @@ guaranteed at the default threshold regardless of the spectral shape. At
 \(L=10\), equality is possible only if all retained eigenvalues are equal.
 For smaller windows, the check can still distinguish some spectral
 configurations. The empirical behavior of this threshold is examined in
-Section~\ref{threshold-sensitivity-analysis}.
+Section~\ref{sec:tau-sensitivity}.
 
 The window rule is a bounded starting choice, not an optimal or fully adaptive
 spectral method. It can help at small window lengths, but it becomes less useful
@@ -316,38 +245,21 @@ Section~\ref{grouping} develops trend, periodic, and residual components.
 \subsection{Process assessment and classification}
 \label{process-assessment}
 
-Process assessment is the initial ordered routing procedure within the
-assessment methodology. Its evidence is directly connected to decomposition
-suitability and to the resulting \code{proceed}, \code{stop}, or \code{qualify}
-action. Downstream evidence may support an action or require the analyst to
-qualify the interpretation within the selected scope.
-
-Stage 1 computes one SSA spectrum for the level series and assesses whether
-it is diffuse or organized. A diffuse spectrum is routed to \code{noise}.
-An organized spectrum proceeds to Stage 2. Invalid or out-of-calibration
-input produces \code{unidentified}.
-
-Stage 2 computes a second SSA spectrum after first differencing. It applies a
-set of persistence criteria drawn from the time-series literature and common
-statistical software practice:
-
-\begin{itemize}
-\item leading spectral concentration;
-\item spectral decay;
-\item EOF smoothness;
-\item diffuse differenced concentration;
-\item level/difference ADF behaviour; and
-\item level KPSS behaviour.
-\end{itemize}
+Process assessment uses two ordered stages to route a series and support the subsequent action.
+The first stage computes an SSA spectrum for the level series and determines whether it is diffuse or organized.
+The second stage computes another spectrum after first differencing and tests whether the organized pattern reflects persistence.
+The second stage considers leading spectral concentration, spectral decay, EOF smoothness, differenced-spectrum concentration, level/difference ADF behaviour, and level KPSS behaviour.
+Each matching criterion contributes one point to an operational six-point persistence score, which combines indicators rather than acting as a formal statistical test.
+The implementation maps a diffuse spectrum to \code{noise}, an affirmative persistence pattern to \code{persistence}, an organized non-persistent pattern to \code{structure}, and invalid or out-of-calibration input to \code{unidentified}.
 
 Each criterion that matches contributes one point to the six-point persistence
 score. The score acts as an operational routing heuristic, combining related
 indicators without treating their point count as a formal test.
-\ref{app:process-specification} gives the exact Stage 1 and Stage 2 equations and default constants. If \(P \ge 5.0\), the series is routed
-to \texttt{persistence}; the cutoff is configured as 5.0 in the implementation.
+Appendix~\ref{app:process-specification} gives the exact Stage 1 and Stage 2 equations and default constants. If \(P \ge 5.0\), the series is routed
+to \code{persistence}; the cutoff is configured as 5.0 in the implementation.
 A stationary high-persistence pattern can also be affirmative when lag-one
 autocorrelation is at least 0.55 and differenced concentration is at most 0.55.
-Section~\ref{threshold-sensitivity-analysis} separately examines sensitivity of
+Section~\ref{sec:tau-sensitivity} separately examines sensitivity of
 the window-refinement threshold \(\tau\), not of the persistence score cutoff.
 If persistence is not supported, an organized and valid series is routed to
 \code{structure}.
@@ -394,21 +306,42 @@ component evidence is interpreted. \code{Structure} permits downstream
 assessment. \code{Qualify} marks weak or contradictory component evidence that
 requires sensitivity, scope review, or domain corroboration.
 
-\subsection{Worked examples: consequences of decomposition without prior signal
-assessment}\label{worked-examples}
+\subsection{Worked examples: consequences of decomposition without prior signal assessment}\label{worked-examples}
 
 These examples compare decomposition before and after signal assessment.
 
 \subsubsection{Example A — Coffee prices: misleading interpretation of a plausible decomposition}
 
-Consider an analyst who receives the 426-observation monthly coffee-price series
-and wants to understand its variation before choosing a subsequent model. The
-analyst applies \pkg{statsmodels} STL \citep{statsmodels2026} with default settings. The monthly datetime
-index infers a seasonal period of 12; the resulting trend, seasonal, and residual
-components can then be inspected (Figure~\ref{fig:coffee-stl-default}). STL can produce
-a numerically coherent decomposition; the smooth components need not look
-implausible for the reconstruction to be only a representation of the observed
-series.
+The coffee-price example shows that visually coherent components do not establish an underlying deterministic process.
+An analyst applies \pkg{statsmodels} STL \citep{statsmodels2026} with default settings to 426 monthly observations before conducting process assessment.
+The monthly date index implies a period of 12, and STL returns trend, seasonal, and residual components (Figure~\ref{fig:coffee-stl-default}).
+STL can generate a numerically coherent decomposition because it represents the observed variation, not because it proves the process that generated the variation.
+Smooth components need not look implausible even when persistence, rather than deterministic structure, explains them.
+This result illustrates the interpretation risk that follows decomposition before process assessment.
+
+The following code loads the bundled coffee-price data and asks \pkg{tseda} for the full-series route, decomposition status, and analytical decision.
+
+\begin{CodeChunk}
+\begin{CodeInput}
+from tseda import load_example_series, NotebookThreeStepAPI
+
+series = load_example_series("coffee_prices")
+api = NotebookThreeStepAPI(series)
+full = api.get_process_analysis(scope="full_series")
+record = api.build_evidence_record(dataset_name="coffee_prices")
+
+print(full["process_classification"]["label"])
+print(full["decomposition_suitability"]["status"])
+print(record["decision"]["state"])
+\end{CodeInput}
+\begin{CodeOutput}
+persistence
+unsuitable
+stop
+\end{CodeOutput}
+\end{CodeChunk}
+
+The output confirms the persistence route and the stop decision used in this example.
 
 \begin{figure}[htbp]
 \centering
@@ -417,70 +350,75 @@ series.
 \label{fig:coffee-stl-default}
 \end{figure}
 
-On the direct-analysis path, recognizable trend and seasonal components can
-encourage the analyst to characterize an underlying trend or recurring pattern.
-The reconstruction separates the observed variation into visually interpretable
-shapes, but component meaning remains to be established by process and scope
-evidence.
-
-The same series is entered into the \pkg{tseda} process assessment. For the full
-history and active scope, the recorded result is \texttt{stochastic\_persistence};
-deterministic trend and seasonality are therefore not assigned, and no verified
-period is retained. The result directs attention toward persistent or
-differenced-process methods rather than deterministic reconstruction.
-
-
-
-The two paths use the same data and can apply the same decomposition, but prior
-assessment changes its interpretation. Visually smooth low-frequency variation
-can arise from stochastic persistence, so the decomposition remains a numerical
-representation while persistent-process modelling receives the primary focus.
-This example shows that assessment governs how a decomposition is selected and
-interpreted.
+Applying process assessment to the same series changes the interpretation.
+For the full history, \pkg{tseda} returns \code{persistence}.
+It assigns no deterministic trend or seasonality and retains no verified period.
+The result directs the analyst toward persistent or differenced-process methods rather than deterministic reconstruction.
+The two paths use the same observations and can represent similar components, but prior assessment determines whether those components have deterministic meaning.
 
 \subsubsection{Example B — Synthetic 3-hour, 11-hour, and 24-hour structure}
 
-This controlled example uses 1,000 hourly observations generated from three
-sinusoidal components: 3-hour, 11-hour, and 24-hour periods. Gaussian noise is
-added with a standard deviation equal to 5\% of the deterministic signal RMS,
-producing an empirical signal-to-noise ratio of approximately 26.23 dB. The
-synthetic construction fixes the ground truth and permits the 24-hour, 11-hour,
-and 3-hour components to be identified without ambiguity. The seed, exact
-construction, and command are retained in the executable notebook.
+The synthetic example tests period discovery against a known construction, rather than against a period supplied without exploration.
+It contains 1,000 hourly observations generated from sinusoidal components at 3, 11, and 24 hours.
+Gaussian noise with standard deviation equal to 5\% of the deterministic signal RMS gives an empirical signal-to-noise ratio of approximately 26.23 dB.
+The construction fixes the ground truth and permits \pkg{tseda} to recover all three components.
+Hourly sampling makes 24 hours a natural starting period, but that choice provides no prior evidence for the 3-hour or 11-hour cycles.
+The executable notebook retains the seed, exact construction, and command.
 
-The series has hourly sampling, so 24 hours is the natural first period an
-analyst might choose without prior exploration. That 24-hour choice provides a
-blind, sampling-based starting point rather than prior evidence about all
-seasonalities. The example therefore compares decomposition after a direct
-24-hour specification with the more comprehensive structural assessment produced
-by \pkg{tseda}. Detailed component identification and verification are described
-in the worked examples distributed with the \pkg{tseda} repository.
+The reproducible example first constructs the known signal and then passes it to the notebook API.
 
-The analyst supplies only a 24-hour operating cycle to STL, using
-\code{period=24}. STL therefore reports a numerically coherent 24-hour seasonal
-component, but it does not determine the 3-hour and 11-hour components as
-configured scales. Its complete periodic structure is therefore not represented,
-even though the decomposition remains useful for the 24-hour component
-(Figure~\ref{fig:synthetic-stl-tseda-3h-11h}).
+\begin{CodeChunk}
+\begin{CodeInput}
+import numpy as np
+import pandas as pd
+from tseda import NotebookThreeStepAPI
+
+n = 1000
+t = np.arange(n)
+rng = np.random.default_rng(20261226)
+deterministic = (
+    np.sin(2 * np.pi * t / 3.0)
+    + 0.8 * np.sin(2 * np.pi * t / 11.0)
+    + 0.6 * np.sin(2 * np.pi * t / 24.0)
+)
+rms = np.sqrt(np.mean(deterministic**2))
+y = deterministic + rng.normal(0.0, 0.05 * rms, n)
+index = pd.date_range("2022-01-01", periods=n, freq="h")
+series = pd.Series(y, index=index, name="Synthetic")
+
+api = NotebookThreeStepAPI(series)
+process = api.get_process_analysis(
+    scope="full_series",
+    extra_periods=[]
+)
+print(process["process_classification"]["label"])
+print(process["decomposition_suitability"]["status"])
+print([item["period"] for item in process["periodic_components"]])
+\end{CodeInput}
+\begin{CodeOutput}
+structure
+suitable
+[3.0, 10.989010989010989, 23.809523809523807]
+\end{CodeOutput}
+\end{CodeChunk}
+
+The output records a \code{structure} route, \code{suitable} decomposition, and the three accepted periods.
+
+The analyst supplies only a 24-hour operating cycle to STL using \code{period=24}.
+STL then reports a numerically coherent 24-hour seasonal component but does not identify the 3-hour and 11-hour components under that configuration.
+The configured decomposition remains useful for the 24-hour cycle, while it omits other periodic structure (Figure~\ref{fig:synthetic-stl-tseda-3h-11h}).
+In contrast, \pkg{tseda} routes the series to \code{structure} and marks decomposition as \code{suitable}.
+It accepts periods of 3.0, 10.989, and 23.81 hours and lists 24-hour and 168-hour scales as candidates.
+Candidate periods still require the package's acceptance checks.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.95\textwidth,height=0.50\textheight,keepaspectratio]{images/synthetic_stl_tseda_3h_11h_24h.png}
-\caption{Synthetic 1,000-hour series containing 3-hour, 11-hour, and 24-hour sinusoidal components with 5\% signal-RMS Gaussian noise. STL is configured only for period 24 hours. tseda 5.2 accepts periods of 3.0, 10.989, and 23.81 hours and reports 24-hour and 168-hour candidates.}
+\caption{Synthetic 1,000-hour series containing 3-hour, 11-hour, and 24-hour sinusoidal components with 5\% signal-RMS Gaussian noise. \pkg{statsmodels} STL is configured only for period 24 hours. \pkg{tseda} 5.2 accepts periods of 3.0, 10.989, and 23.81 hours and reports 24-hour and 168-hour candidates.}
 \label{fig:synthetic-stl-tseda-3h-11h}
 \end{figure}
 
-The tseda process assessment routes the series to \code{structure} and marks
-decomposition suitability as \code{suitable}. It uses a default 24-hour window
-and accepts periods of 3.0, 10.989, and 23.81 hours. The period evidence also lists 24 and 168 hours as candidates.
-
-After supplying only the 24-hour operating scale to STL, \pkg{tseda} exposes
-organized 3-hour, 11-hour, and 24-hour evidence and candidate 24-hour and
-168-hour scales. Candidate periods require verification through the package's
-acceptance checks.
-
-Together, these examples demonstrate interpretation risk for plausible but
-unsupported decompositions and specification risk for incomplete period selection.
+Together, these examples show how decomposition after process assessment limits interpretation risk and how incomplete period specification limits structural coverage.
 
 \subsubsection{Grouping}\label{grouping}
 
@@ -492,58 +430,36 @@ initial process assessment.
 \medskip
 \noindent\textbf{Residual-noise identification:}
 
-The first grouping task is to determine where the noise floor begins in the
-eigenspectrum. This separates candidate signal components from the residual tail
-before trend or periodic components are assigned. A Kneedle-style elbow
-\citep{satopaa2011kneedle} in the normalized log
-eigenspectrum identifies the candidate noise floor. Kneedle selects the
-point of greatest positive deviation from the line joining the spectrum
-endpoints, where a steep signal decline transitions toward the flatter
-residual tail. An alternative variance-threshold mode may instead retain
-the smallest leading pool that reaches a configured fraction of total
-eigenvalue variance. Minimum signal and noise component counts preserve
-an identifiable reconstruction. The implementation and noise-floor
-procedure are specified in the process and decomposition references
-\citep{tseda_process_classification,tseda_decomposition_spec}.
+Grouping first determines where the eigenspectrum transitions from candidate signal components to residual noise.
+It assigns this boundary before \pkg{tseda} promotes trend or periodic components.
+The default Kneedle-style elbow \citep{satopaa2011kneedle} locates the point farthest from the line connecting the spectrum endpoints.
+At that point, a steep signal decline gives way to the flatter residual tail.
+An alternative variance-threshold mode instead retains the smallest leading pool that reaches a configured fraction of total eigenvalue variance.
+Minimum signal and noise component counts preserve an identifiable reconstruction, while the process and decomposition references specify the complete implementation \citep{tseda_process_classification,tseda_decomposition_spec}.
 
 \medskip
 \noindent\textbf{Seasonality identification:}
 
-Seasonality identification proceeds in one sequence. Within the signal pool,
-neighboring eigenvalues are compared. Eigenvalues that are close may represent an
-oscillating pattern in two directions:
+Seasonality verification proceeds from a candidate pair to an accepted periodic component.
+Within the signal pool, \pkg{tseda} first compares neighboring eigenvalues.
+Close eigenvalues may represent an oscillating pattern in two directions:
 \[
 \frac{\lvert\lambda_i-\lambda_{i+1}\rvert}
      {\max(\lambda_i,\lambda_{i+1})}
 \le \delta_{\text{eig}}.
 \]
-The corresponding pattern must also show phase-quadrature-like behaviour
-\citep{golyandina2001ssa,golyandina2010parameters}. One smooth mode, or two
-independent smooth modes, is not enough to establish seasonality. The default
-grouping tolerance is \(\delta_{\mathrm{eig}}=0.20\), capped at \(0.10\) for the
-first eigenpair.
+The corresponding pattern must also show phase-quadrature-like behaviour \citep{golyandina2001ssa,golyandina2010parameters}.
+One smooth mode or two independent smooth modes does not establish seasonality.
+The default grouping tolerance is \(\delta_{\mathrm{eig}}=0.20\), capped at \(0.10\) for the first eigenpair.
 
-The reconstructed candidate is linearly detrended, and FFT analysis estimates
-its repeating interval and checks it against the candidate period. The candidate
-must also contain enough complete cycles to support repetition.
+The workflow then detrends the reconstructed candidate and uses FFT analysis to estimate a repeating interval and compare it with the candidate period.
+The candidate must contain enough complete cycles to support repetition.
+It also must survive a persistence safeguard that distinguishes repeated structure from smooth variation in a mixed process.
+The safeguard fits a stationary AR(1) process and compares the candidate with 99 synthetic series from that persistent-noise reference.
+This conditional Monte Carlo screen challenges an identified candidate; it does not discover a new period, and 99 simulations make the resulting p-value coarse.
 
-A persistence safeguard then tests whether the candidate could belong to a
-mixed process. A persistent series can contain smooth shapes that look repeated
-even when that repetition is mostly stochastic. For the selected candidate,
-the implementation fits a stationary AR(1) process and compares the candidate
-with 99 synthetic series generated from that fitted persistent-noise
-reference. This Monte Carlo comparison challenges an already identified
-candidate; it does not discover a new period.
-
-The Monte Carlo comparison is a conditional screen against an AR(1)
-persistent-noise reference for the selected candidate. It uses 99 simulations,
-so the resulting p-value is coarse.
-
-Only a pair that passes cycle support, pair structure, period agreement,
-independent spectral evidence, persistence, and feasible robustness checks is
-assigned to \code{Seasonality}. Persistence and periodicity can coexist, so a
-verified pair may remain in a mixed series while persistence-only behaviour is
-not promoted to \code{Seasonality}.
+Only a pair that passes cycle support, pair structure, period agreement, independent spectral evidence, persistence, and robustness checks receives the \code{Seasonality} assignment.
+Persistence and periodicity can coexist, so a verified pair may remain in a mixed series while persistence-only behaviour does not qualify for \code{Seasonality}.
 
 \paragraph{Trend identification}
 \nopagebreak
@@ -564,17 +480,14 @@ monitoring, or other methods
 
 \subsection{Regimes and analytical scope}\label{regimes-and-analytical-scope}
 
-A textbook decomposition is often illustrated with a stationary series.
-\pkg{tseda} instead supports repeated analysis of the same evolving series as
-new observations arrive. Operational time series often change because of system,
-policy, sensor, or process variation. Decomposition is therefore linked to an analytical scope:
-the full series describes retrospective behaviour, while a recent coherent
-segment describes current behaviour. These views can lead to different conclusions
-and are retained as separate evidence, not competing process routes.
+A textbook decomposition often assumes a stationary series, whereas operational series can change as new observations arrive.
+\pkg{tseda} therefore supports repeated analysis of the same evolving series.
+System, policy, sensor, and process changes can alter the signal, so decomposition depends on analytical scope.
+The full series describes retrospective behaviour, while a recent coherent segment describes current behaviour.
+\pkg{tseda} retains these views as separate evidence rather than competing process routes.
 
-First, the analyst chooses the scope. The full series is appropriate for
-historical questions. The active segment is appropriate for current behaviour
-and can be reassessed as new observations arrive.
+The analyst chooses the scope before interpretation.
+The full series answers historical questions, while the active segment answers questions about current behaviour and can be reassessed as observations arrive.
 
 Next, \pkg{tseda} uses PELT \citep{killick2012pelt}, implemented through
 \pkg{ruptures} \citep{truong2020ruptures}, to propose candidate level or
@@ -590,7 +503,7 @@ boundaries thinned.
 For each candidate boundary,
 
 \[
-b_0 < b_1 < \dots < b_m < b_{m+1} = n + 1.
+b_0 < b_1 < \cdots < b_m < b_{m+1} = n + 1.
 \]
 
 Here, \(b_j\) is a candidate segment boundary and \(n\) is the number of
@@ -661,62 +574,22 @@ record rather than from an unexplained post hoc narrative.
 
 \subsection{Interpretation}\label{interpretation}
 
-Given an unfamiliar raw series, \pkg{tseda} provides an initial analytical context. It organizes spectra, persistence checks, residual diagnostics,
-periodicity tests, and decomposition evidence into routes for diffuse noise,
-stochastic persistence, organized structure, or unidentified evidence. It serves
-as a starting point for operational planning and model selection.
+Given an unfamiliar raw series, \pkg{tseda} supplies an initial context for operational planning and model selection.
+It combines spectral organization, persistence checks, residual diagnostics, periodicity tests, and decomposition evidence.
+Table~\ref{tab:process-outcomes} defines the four process routes and three analytical actions.
 
-The route changes the methods and plans that are appropriate for the signal.
-A \code{noise} route does not support interpreting a smooth trend or recurring
-component. The analyst should treat the variation as diffuse and consider
-stochastic monitoring or control-oriented methods rather than deterministic
-reconstruction.
+Real series can depart from ideal process classes.
+Persistence and periodicity can coexist, for example, and an apparent component can remain conditional on the selected scope.
+Invalid or insufficient data require repair or regularization, while valid data outside the configured envelope require sensitivity, scope, or calibration review.
+The evidence record preserves these distinctions and allows the analyst to review the selected scope, settings, route rationale, period and residual evidence, and sensitivity to scope or thresholds.
 
-A \code{persistence} route requires a different planning model. Low-frequency
-shapes can look like a trend even when they arise from sustained random
-movement. The analyst should consider differencing or persistent-process
-models rather than forecasting or explaining a smooth deterministic trend.
-
-A \code{structure} route supports a conditional move toward trend,
-periodicity, reconstruction, and residual assessment. A \code{proceed} decision
-permits this work when the downstream checks are sufficiently supported.
-A \code{qualify} decision marks weak or contradictory evidence that requires
-review before the result is used for planning or interpretation.
-
-For a stable, valid series, the assessment normally routes the signal to one
-of the process outcomes described above. Edge cases can depart from this
-pattern.
-
-A real series may contain several behaviours at once, including persistence,
-periodicity, smooth trend, and diffuse residual variation. Process routing and
-downstream component evidence are therefore distinct: persistence and
-periodicity can coexist, and an apparent component may be conditional on the
-selected scope. The \code{unidentified} route covers both invalid input and
-indeterminate evidence. Invalid input, such as irregular or insufficient data,
-should be repaired or regularized. Valid input that remains outside the
-configured operating envelope should prompt sensitivity, scope, or calibration
-review rather than a forced process label.
-
-The result can guide the next choice of methods. Noise and persistence routes
-may lead toward stochastic, differenced, or autoregressive models, whereas
-structure routes may lead to reconstruction, smooth/GAM modelling, or component
-filtering, as well as informing context-window selection for downstream
-forecasting models. These choices depend on
-whether the analyst is forecasting, monitoring behaviour, planning operations,
-or isolating a component for further study.
-
-The evidence record makes this process auditable: the analyst can review the
-selected scope, settings, reasons for the route, period and residual evidence,
-and sensitivity to scope or thresholds.
-
-\section{Software design and
-auditability}\label{software-design-and-auditability}
+\section{Software design and auditability}\label{software-design-and-auditability}
 
 The submitted package is \pkg{tseda} 5.2, distributed under the MIT license
 and supporting \proglang{Python} 3.12 or later. Its source, package metadata, dependency
 lockfile, bundled data, tests, and executable experiment runners are retained
-under \texttt{software/tseda/}. The implementation itself is under
-\texttt{software/tseda/src/tseda/}. The package root is the package and
+under \code{software/tseda/}. The implementation itself is under
+\code{software/tseda/src/tseda/}. The package root is the package and
 supplementary-bundle boundary.
 
 \begin{figure}
@@ -728,18 +601,45 @@ supplementary-bundle boundary.
 
 \subsection{Functional workflow and interfaces}\label{functional-workflow-and-interfaces}
 
-The software organizes one operational workflow (Figure~\ref{fig:operational-workflow}). First, it loads and validates
-a regularly sampled numeric series and infers its cadence. It then obtains
-process and decomposition-suitability evidence and presents exploratory plots
-that allow an analyst to compare numerical assessment with the shape and
-behaviour of the raw signal. Time-series assessment is primarily developed
-through inspection of plots and visual evidence: numerical diagnostics support
-that judgment but do not replace it. The interface therefore correlates process,
-suitability, window, grouping, component, residual, and scope assessments with
-plots of the same series and analysis context. For a suitable result, the
-interface exposes default SSA window and component-grouping assessments; the
-analyst can review them, change the window or assignments, and compare the
-resulting trend, periodic, residual, persistence, and noise evidence.
+The software implements one operational workflow across its browser and Notebook interfaces (Figure~\ref{fig:operational-workflow}).
+It loads and validates a regularly sampled numeric series, infers its cadence, and gathers process and decomposition-suitability evidence.
+It then presents plots that place numerical assessment beside the raw or transformed series.
+Visual inspection remains central because numerical diagnostics support, rather than replace, an analyst's judgment.
+The interface correlates process, window, grouping, component, residual, and scope evidence across the same series and analysis context.
+For a suitable result, the analyst can review or change the default window and component assignments and compare the resulting trend, periodic, residual, persistence, and noise evidence.
+
+The notebook interface exposes the same workflow through a short script.
+It loads bundled data, runs the full-series assessment, and builds the canonical evidence record.
+
+\begin{CodeChunk}
+\begin{CodeInput}
+from tseda import load_example_series, NotebookThreeStepAPI
+
+series = load_example_series("monthly_car_sales")
+api = NotebookThreeStepAPI(series)
+process = api.get_process_analysis(scope="full_series")
+record = api.build_evidence_record(
+    dataset_name="monthly_car_sales"
+)
+
+print(process["process_classification"]["label"])
+print(record["decision"]["state"])
+print(record["process_assessment"]
+      ["full_series"]["decomposition_suitability"]["status"])
+\end{CodeInput}
+\begin{CodeOutput}
+structure
+proceed
+suitable
+\end{CodeOutput}
+\end{CodeChunk}
+
+The evidence record retains the route, decision, settings, diagnostics, and selected scope for export or review.
+
+Existing tools cover adjacent tasks but do not provide this integrated pre-modelling route.
+\pkg{Rssa} implements Singular Spectrum Analysis in \proglang{R}, and \pkg{pyts} provides Python implementations and feature representations for time-series analysis.
+The \pkg{feasts} package provides tidy modelling and forecasting diagnostics, while \pkg{tsfresh} extracts large sets of descriptive features.
+These libraries decompose, diagnose, or represent a series but leave analysts to combine process assessment, decomposition suitability, and auditable proceed-stop-qualify actions themselves.
 
 Model order is investigated through eigenvalue and cumulative-variance views,
 component reconstructions, residual behaviour, and the change in explained
@@ -789,22 +689,22 @@ the Notebook API.
 \subsection{Reproducibility}\label{reproducibility}
 
 The submitted software environment is specified by \proglang{Python} 3.12 or later,
-\texttt{software/tseda/pyproject.toml}, and the frozen package dependencies in
-\texttt{software/tseda/uv.lock}. The source, bundled data, tests, algorithm
+\code{software/tseda/pyproject.toml}, and the frozen package dependencies in
+\code{software/tseda/uv.lock}. The source, bundled data, tests, algorithm
 documentation, and experiment runners are retained together so that the reported
 analyses can be repeated from a single repository snapshot. The publication
 bundle and manuscript sources are retained in the tagged
-\texttt{tseda\_pub\_dev} snapshot \citep{tseda_pub_dev2026}. Checksum manifests
+\code{tseda\_pub\_dev} snapshot \citep{tseda_pub_dev2026}. Checksum manifests
 provide integrity checks for package dependencies, benchmark inputs, and
 generated study artifacts.
 
 \begin{sloppypar}
-The package test suite is run with \texttt{make test-tseda}. The real-world
+The package test suite is run with \code{make test-tseda}. The real-world
 benchmark and SSA/STL/MSTL comparison are run with
-\texttt{make real-world-benchmark} and
-\texttt{make real-world-comparison}; process screening is run with
-\texttt{make process-screening-5}; and window-refinement $\tau$ sensitivity is run with
-\texttt{make sensitivity-analysis}. The staged \texttt{make reproduce-submission}
+\code{make real-world-benchmark} and
+\code{make real-world-comparison}; process screening is run with
+\code{make process-screening-5}; and window-refinement $\tau$ sensitivity is run with
+\code{make sensitivity-analysis}. The staged \code{make reproduce-submission}
 target executes the package, real-world benchmark, process-screening, sensitivity,
 and comparison stages according to the selected scripts.
 \end{sloppypar} In particular, the
@@ -818,31 +718,19 @@ seed streams, effective settings, commands, and output locations alongside the
 raw and summarized results. Reproduction claims connect each study to the specific runner and artifact
 directory that produced it.
 
-\section{Simulation Studies of tseda}\label{simulation-studies-of-tseda}
+\section{Simulation studies}\label{simulation-studies-of-tseda}
 
 \subsection{Purpose}\label{purpose}
 
-The configuration in \pkg{tseda} is informed by published methods, survey work,
-and experiments on simulated and real-world data. It also leaves an
-application-specific question: how should process assessment perform for the
-mix of series expected in a particular setting? This section evaluates that
-question using a controlled synthetic study.
+Published methods, survey work, and prior experiments inform \pkg{tseda}'s configuration.
+The remaining question concerns deployment: how should process assessment perform for the particular mix of series expected in a setting?
+This section answers that question through a controlled synthetic study with known data-generating processes.
 
-The study assesses \pkg{tseda} 5.2 under known data-generating processes.
-For each process route and sample length, it estimates the probability that
-full-series analysis assigns the series to each route: diffuse noise,
-stochastic persistence, organized structure, or indeterminate evidence. Thus,
-the synthetic classes provide known labels. In a real-world setting, the same
-routing and interval calculations can use labels supplied by a human expert for
-a representative workload.
-
-An AR(1), or first-order autoregressive, process is
-\(x_t=\phi x_{t-1}+\epsilon_t\), in which each observation inherits part of the
-preceding observation. Here, \(x_{t}\) is the observation at time \(t\), \(\phi\)
-is the persistence coefficient, and \(\epsilon_t\) is a new random innovation.
-Signal-to-noise ratio (SNR) compares deterministic signal variance with
-additive Gaussian noise variance; a logistic trend is smooth and S-shaped, and
-period \(P\) repeats every \(P\) observations.
+For each process route and sample length, the study estimates the probability that full-series analysis assigns a series to diffuse noise, stochastic persistence, organized structure, or indeterminate evidence.
+The synthetic classes provide known labels, whereas a real-world deployment can use labels supplied by experts for a representative workload.
+An AR(1), or first-order autoregressive, process follows \(x_t=\phi x_{t-1}+\epsilon_t\), so each observation inherits part of the preceding observation.
+Here, \(\phi\) is the persistence coefficient and \(\epsilon_t\) is a random innovation.
+SNR compares deterministic signal variance with additive Gaussian noise variance, a logistic trend is smooth and S-shaped, and period \(P\) repeats every \(P\) observations.
 
 The design includes diffuse noise, weak finite memory, stationary and
 persistent AR behaviour, random walks, drifted random walks, trend-only signals,
@@ -854,7 +742,7 @@ process-routing behaviour with use-case-specific segmentation choices.
 Where an application requires tuning change-point sensitivity (such as PELT
 penalty scaling or active-regime look-back half-life), practitioners can evaluate
 those trade-offs directly using the paired sensitivity-calibration protocol
-demonstrated for $\tau$ in Section~\ref{threshold-sensitivity-analysis}; the same paired protocol can be applied to PELT penalties or active-regime look-back.
+demonstrated for $\tau$ in Section~\ref{sec:tau-sensitivity}; the same paired protocol can be applied to PELT penalties or active-regime look-back.
 
 The results support application-specific calibration when expert judgment
 provides process labels for a representative workload.
@@ -984,15 +872,12 @@ sample length and generator subtype.
 
 \subsection{Results}\label{results}
 
-The held-out process-screening run analysed 25,500 independent series using
-\pkg{tseda} 5.2. PELT segmentation, active-regime selection, terminal regimes,
-change points, and variance shifts were outside the routing matrix. The run
-retained full-series routing and kept process route, suitability, and decision
-state separate. The reported routing figures evaluate the complete implemented
-procedure, including the Stage 1 and Stage 2 assessments, persistence overrides,
-rescue rules, and downstream routing conditions; they do not validate any
-individual diagnostic independently. Table~\ref{tab:process-route-results}
-reports the complete held-out route matrix.
+The held-out run measures complete-workflow routing rather than the performance of an individual diagnostic.
+\pkg{tseda} 5.2 analysed 25,500 independent series while PELT segmentation, active-regime selection, terminal regimes, change points, and variance shifts remained outside the routing matrix.
+The run retained full-series routing and kept process route, suitability, and decision state separate.
+The reported figures evaluate the Stage 1 and Stage 2 assessments, persistence overrides, rescue rules, and downstream routing conditions together.
+They do not validate a single diagnostic independently.
+Table~\ref{tab:process-route-results} reports the complete held-out route matrix.
 
 \begin{table}[htbp]
 \centering
@@ -1010,7 +895,7 @@ Structure & 12000 & 17 & 667 & 11316 & 0 \\
 \end{tabular}
 \end{table}
 
-Here is a summary of route recall for process routing based on the simulation studies.
+The following summary compares route recall and precision across the three non-unidentified process classes.
 
 \begin{table}[htbp]
 \centering
@@ -1051,46 +936,28 @@ Mixed trend/seasonality plus AR & 6000 & 14 routed to noise & 540 (9.00\%) & 0 \
 \end{table}
 
 Across the controlled study, 94.30\% of structure cases were routed to
-\code{structure} (95\% Wilson interval 93.87--94.70\%). Structure precision was
-88.34\% across the aggregate simulation confusion matrix. Under an illustrative
-application mix of 60\% structure, 25\% persistence, and 15\% noise, stratified
-bootstrap weighting gives 91.9\% structure precision (91.5--92.3\%).
+\code{structure} (95\% Wilson interval 93.87--94.70\%).
+The result confirms strong detection of organized structure, but structure precision still depends on the deployed class mix.
+Under an illustrative mix of 60\% structure, 25\% persistence, and 15\% noise, stratified bootstrapping gives 91.9\% structure precision (91.5--92.3\%).
+The workflow also misroutes substantial noise and persistence cases in the gray and boundary regions, so the application should tune routing to its false-route costs.
 
 
-\subsubsection{Worked tau sensitivity}\label{threshold-sensitivity-analysis}
+\subsubsection{Worked tau sensitivity}\label{sec:tau-sensitivity}
 
-This worked sensitivity study varies \(\tau=\) \nolinkurl{window_refinement.min_tail_spread},
-the threshold for window refinement. When \(\rho_L\geq\tau\), the integer SSA window
-is doubled, up to the maximum practical window.
+The worked sensitivity study isolates how window refinement changes reconstruction at a fixed signal design.
+It varies \(\tau=\) \nolinkurl{window_refinement.min_tail_spread}, the threshold that controls SSA window doubling.
+When \(\rho_L\geq\tau\), \pkg{tseda} doubles the integer window up to the maximum practical size.
 
-The paired synthetic study uses trend plus period 7 with additive Gaussian
-noise and SNR 1.5. The same seed is retained across
-\(\tau=0.15,0.10,0.05,0.03\), with \(\tau=0.10\) serving as the default.
-The reported outcomes are observation-scale reconstruction explained variance,
-noise-pool component count and spectral share, and residual Durbin--Watson.
+The paired study uses trend plus period-7 seasonality with additive Gaussian noise and SNR 1.5.
+It retains the same seed across \(\tau=0.15,0.10,0.05,0.03\), with \(\tau=0.10\) as the default.
+The outcomes include observation-scale explained variance, noise-pool component count and spectral share, and residual Durbin--Watson.
 
-A fresh-seed confirmation repeats the default and \(\tau=0.03\) settings. In that
-confirmation, mean explained variance was 79.58\% at \(\tau=0.10\) and
-76.24\% at \(\tau=0.03\); mean Durbin--Watson was 2.768 and 2.383,
-respectively.
-
-In the bounded \(N=200\), SNR 1.5 paired study, changing \(\tau\) changed the
-maximum integer window reached by the doubling refinement. The window was 5 at
-\(\tau=0.15\); at \(\tau=0.10\), it was 5 in 197 replicates and 10 in 3; at
-\(\tau=0.05\), it was 5 in 1 replicate and 10 in 199; and at \(\tau=0.03\), it
-was 10 in 99 replicates and 20 in 101. Thus, the experiment directly shows how
-changing the window size for this dataset affected reconstruction explained
-variance and residual characteristics.
-
-Mean explained variance was 79.19\%, 79.45\%, 84.30\%, and 75.11\%, respectively.
-Mean residual Durbin--Watson was 2.79, 2.77, 2.45, and 2.35. Median
-noise-component counts for completed analyses were 3, 3, 5, and 8, respectively.
-
-For this dataset, \(\tau=0.05\) produced the highest mean explained variance
-and an acceptable mean Durbin--Watson statistic. It raised the median integer
-window from 5 to 10 and the median noise-pool count from 3 to 5 components.
-Because \(\rho_L\leq1/L\), the default \(\tau=0.10\) cannot discriminate spectral
-configurations for windows greater than 10.
+Changing \(\tau\) changed the final window and therefore changed reconstruction and residual diagnostics.
+For this paired \(N=200\), SNR 1.5 design, \(\tau=0.05\) produced the highest mean explained variance and an acceptable mean Durbin--Watson statistic.
+It raised the median window from 5 to 10 and changed the noise-pool count from 3 to 5 components.
+Because \(\rho_L\leq1/L\), the default \(\tau=0.10\) cannot discriminate spectral configurations for windows greater than 10.
+A fresh-seed confirmation also showed that the setting does not eliminate variation under different noise draws.
+In that confirmation, mean explained variance was 79.58\% at \(\tau=0.10\) and 76.24\% at \(\tau=0.03\); mean Durbin--Watson was 2.768 and 2.383, respectively.
 
 \begin{table}[htbp]
 \centering
@@ -1116,30 +983,19 @@ Real-world benchmark results provide independent checks of the selected
 operating setting. A dataset-specific sensitivity study is appropriate for local
 parameter selection.
 
-\section{Results: Evaluation on Real-World
-Datasets}\label{results-evaluation-on-real-world-datasets}
+\section{Results: Evaluation on real-world datasets}\label{results-evaluation-on-real-world-datasets}
 
 \subsection{Purpose and design}\label{purpose-and-design}
 
-The benchmark uses 10 curated datasets and evaluates 10 full-series process
-agreements and 6 documented periods. Table~\ref{tab:benchmark-provenance} lists
-the provenance and reference basis.
+The benchmark evaluates 10 curated datasets for full-series process agreement and period recovery.
+It fixes the expected process route and period for each series before running \pkg{tseda}.
+Peer-reviewed sources establish some references, including FPP3-derived series \citep{hyndman2021fpp3}, while prespecified analytical expectations establish the remaining references.
+Table~\ref{tab:benchmark-provenance} lists dataset provenance and reference basis.
 
-First, we fixed the expected process route and period for each series before
-running \pkg{tseda}. Where independently documented literature established a
-process or period, we used that peer-reviewed source, including the FPP3-derived
-series \citep{hyndman2021fpp3}. The remaining process and period assumptions are
-explicitly prespecified analytical references for the benchmark.
-
-Second, we applied \pkg{tseda} 5.2 with no dataset-specific tuning. The
-reported process and period agreement is shown in
-Table~\ref{tab:benchmark-results}. A period is recovered when it matches the reference period within 15\%.
-
-Third, we assessed the datasets as full series, as reported in the peer-reviewed
-literature used to establish their process routes and periods.
-
-Finally, we performed change-point analysis on these series. The results are
-discussed in Section~\ref{active-regime-qualifications}.
+The study then applies \pkg{tseda} 5.2 without dataset-specific tuning.
+It treats a period as recovered when it matches the reference period within 15\%.
+It analyzes the datasets as full series, because the literature establishing many reference routes and periods uses that scope.
+It also applies change-point analysis to the same series, as Section~\ref{active-regime-qualifications} discusses.
 
 \begin{table}[htbp]
 \centering
@@ -1168,8 +1024,7 @@ UCI air-quality CO & UCI Air Quality; 2005-01-07 to 2005-04-04 & 2000
 hourly & Selected CO series truncation & Period 24; daily operational
 cadence \\
 NYC 311 resolution & NYC 311 open data; 2026-04-04 to 2026-05-04 & 721
-hourly & Local signal field; no filter reported & Period 24; daily
-operational cadence \\
+hourly & Local signal field; no filter reported & Period 24; daily operational cadence \\
 Japan arrivals & FPP3-derived local series; 1981-01 to 2012-07 & 127
 quarterly & None reported & Period 4; quarterly annual cycle \\
 GOOG close & Hyndman-derived local series; 2013-02-25 to 2017-02-10 &
@@ -1177,7 +1032,7 @@ GOOG close & Hyndman-derived local series; 2013-02-25 to 2017-02-10 &
 expectation \\
 Hyndsight & FPP3-derived local series; 2014-04-30 to 2015-04-29 & 365
 daily & None reported & Period 7; documented weekly cadence \\
-Sunspot area & \mbox{Hyndman-derived} local series; 1874-05 to 2016-09 & 1709
+Sunspot area & Hyndman-derived local series; 1874-05 to 2016-09 & 1709
 monthly & None reported & Period 132; solar-cycle reference \\
 U.S. consumption & FPP3-derived local series; 1960-01 to 2016-07 & 227
 quarterly & None reported & Stationary irregular; prespecified
@@ -1187,8 +1042,10 @@ expectation \\
 \endgroup
 \end{table}
 
-\subsection{Process routing and period
-discovery}\label{process-classification-and-period-discovery}
+\subsection{Process routing and period discovery}\label{process-classification-and-period-discovery}
+
+\textbf{The 10-series benchmark matched every prespecified process reference and recovered every documented period.}
+The following tables separate process agreement from period agreement and expose the persistent and periodic subsets.
 
 \begin{table}[htbp]
 \centering
@@ -1243,19 +1100,15 @@ U.S. consumption & stationary irregular & stationary irregular & --- &
 \end{table}
 \endgroup
 
-Coffee and GOOG prices illustrate the stop case. Both can yield visually
-smooth low-frequency components, but process assessment identifies
-stochastic persistence and withholds deterministic reconstruction.
+Coffee and GOOG illustrate the stop case.
+Both can yield visually smooth low-frequency components, but process assessment identifies stochastic persistence and withholds deterministic reconstruction.
 
-\subsection{Active-regime
-qualifications}\label{active-regime-qualifications}
+\subsection{Active-regime qualifications}\label{active-regime-qualifications}
 
-Applying level-based change-point analysis with the package defaults revealed
-change points in some series. When the final regime was too short, the active
-scope was selected with the default 30-observation half-life look-back.
-The analytical scope selected for analysis---full series or active regime---can change
-the process assessment outcome. Table~\ref{tab:active-scope-comparison}
-summarizes the four full-to-active scope comparisons.
+The analytical scope can change the process route.
+Level-based change-point analysis with package defaults revealed change points in several series.
+When the final regime was too short, the package selected an active scope through the default 30-observation half-life look-back.
+Table~\ref{tab:active-scope-comparison} summarizes the four full-to-active scope comparisons.
 
 \begin{table}[htbp]
 \centering
@@ -1299,27 +1152,20 @@ seasonal components, with 19.63\% residual variance and a residual DW of
 2.3798. Coffee and GOOG remained stopped in both scopes because their behaviour
 was persistent.
 
-\subsection{Comparison with other decomposition
-methods}\label{comparison-with-other-decomposition-methods}
+\subsection{Comparison with other decomposition methods}\label{comparison-with-other-decomposition-methods}
 
-This comparison examines explained variance for SSA and conventional seasonal
-decomposition after the documented screening and configuration choices. STL and
-MSTL were supplied with documented seasonal periods and used default
-\pkg{statsmodels} settings. In contrast, \pkg{tseda} first assessed the signal,
-inferred candidate structure through SSA, and reconstructed only accepted signal
-groups. The results show that SSA-based reconstruction can be broadly
-comparable to STL and MSTL on this variance measure, although the relative
-differences vary by dataset. All methods used
-\(100[1 - \text{RSS}/\text{TSS}]\), computed on the SSA-preprocessed
-observed series over the full-series scope. TSS is
-centred and RSS is residual sum of squares.
-Table~\ref{tab:cross-method-variance} reports the full-series explained and
-unexplained variance for the three methods.
+The cross-method comparison evaluates explained variance after the documented screening and configuration choices.
+STL and MSTL received documented seasonal periods and used default \pkg{statsmodels} settings.
+In contrast, \pkg{tseda} assessed the signal, inferred candidate structure through SSA, and reconstructed only accepted signal groups.
+The result shows broadly comparable reconstruction across methods, although the difference varies by dataset.
+All methods used \(100[1-\text{RSS}/\text{TSS}]\), computed on the SSA-preprocessed observed series over the full-series scope.
+Here, TSS is centred and RSS is residual sum of squares.
+Table~\ref{tab:cross-method-variance} reports the full-series explained and unexplained variance.
 
 \begin{table}[tbp]
 \centering
 \setlength{\tabcolsep}{4pt}
-\caption{Full-series explained and unexplained variance (percent) for SSA, default STL, and default MSTL. \(\Delta\text{ STL}\) and \(\Delta\text{ MSTL}\) report absolute percentage-point differences \(|\text{SSA}-\text{STL}|\) and \(|\text{SSA}-\text{MSTL}|\).}
+\caption{Full-series explained and unexplained variance (percent) for SSA, default STL, and default MSTL. $\Delta$ STL and $\Delta$ MSTL report absolute percentage-point differences $|\text{SSA}-\text{STL}|$ and $|\text{SSA}-\text{MSTL}|$.}
 \label{tab:cross-method-variance}
 \tiny
 \setlength{\tabcolsep}{2pt}
@@ -1346,36 +1192,21 @@ not an out-of-sample forecasting metric.
 
 \subsection{Analytical contribution}\label{analytical-contribution}
 
-This work proposes a reproducible exploratory assessment methodology for
-determining whether further structural characterization is supported before
-decomposition or modelling is attempted.
-Singular spectrum analysis provides the spectral characteristics used to organize
-and represent the observed signal. The workflow combines these characteristics
-with persistence and noise diagnostics, including statistical tests for
-stochastic persistence, to separate organized structure from noise- and
-persistence-dominated behaviour.
+This work provides a reproducible method for deciding whether further structural characterization is supported before decomposition or modelling.
+SSA organizes the observed signal, and the workflow combines SSA evidence with persistence and noise diagnostics.
+Controlled simulations and 10 curated real-world datasets test this pre-modelling assessment.
+The workflow identifies supported deterministic structure with minimal configuration and directs unsupported cases toward other methods.
+It does not require the analyst to specify a decomposition period or establish a smooth component before the first assessment.
+Default settings provide an initial result, while the analyst retains responsibility for calibrating or revising settings when evidence warrants it.
 
-Controlled simulations and 10 curated real-world datasets evaluated the procedure. It provides a reproducible pre-modelling assessment that
-identifies supported deterministic structure.
+Visual inspection remains central to time-series analysis.
+\pkg{tseda} therefore presents the result through incrementally developed plots: one view shows process and suitability evidence, another shows the window and spectrum, and later views show candidate components, periodic verification, residual behaviour, and active-scope comparison.
+Numerical diagnostics support these views within the analyst's visual and domain judgment.
 
-The workflow identifies deterministic structure with minimal configuration.
-It combines spectral characteristics of SSA with established time-series
-procedures for persistence, noise, periodicity, residual, and scope assessment.
-The user does not need to specify a decomposition period or establish a smooth
-component before the first-pass assessment. Default settings provide an initial
-working result; the analyst can then review, calibrate, or revise the settings
-when the evidence warrants it.
-
-Time-series analysis is commonly understood through visual inspection. For this
-reason, \texttt{tseda} presents the result through incrementally developed plots:
-one plot displays process and suitability evidence, another displays the selected
-window and spectral structure, and later plots show candidate components,
-periodic verification, residual behaviour, and active-scope comparison. Numerical
-diagnostics support these views within the analyst's visual and domain judgment.
-
-The initial \code{structure} route may lead to a \code{proceed} action when
-subsequent evidence supports further smooth, generalized additive, or seasonal modelling. It may instead lead to \texttt{qualify}. The \code{noise} and \code{persistence} routes ordinarily lead to
-\code{stop} and direct attention toward stochastic, differenced, or autoregressive methods. Regime boundaries can also inform the context window used downstream.
+The initial \code{structure} route may lead to \code{proceed} when downstream evidence supports smooth, generalized additive, or seasonal modelling.
+It may instead lead to \code{qualify} when the evidence remains weak or contradictory.
+The \code{noise} and \code{persistence} routes ordinarily lead to \code{stop} and direct attention toward stochastic, differenced, or autoregressive methods.
+Regime boundaries can also inform the context window used downstream.
 
 \subsection{Regime awareness and change-point analysis}
 
@@ -1389,7 +1220,7 @@ The software compares full-history and active-scope results for trend, seasonal
 amplitude or phase, and residual variance.
 
 \pkg{tseda} implements PELT change-point screening through
-\pkg{ruptures} \citep{truong2020ruptures}. It uses linear \code{l2} costs for
+\pkg{ruptures} \citep{truong2020ruptures}. It uses linear \(\ell_2\) costs for
 trend-dominant or stable signals and RBF kernel costs when distribution or shape
 changes are more important. An advisor examines signal characteristics and
 recommends linear or RBF cost selection with a plain-language rationale; the
@@ -1407,75 +1238,38 @@ conditions and downstream modelling choices.
 
 \subsection{Interpretation of findings}
 
-The empirical findings lead to the following practical decisions:
+Structure recognition provides the workflow's strongest operating task.
+When the process route indicates structure, the analyst should inspect trend, period, reconstruction, residual, and scope evidence before proceeding or qualifying interpretation.
+The held-out accuracy and precision figures in Section~4.4 quantify this task.
+Noise and persistence routes instead direct the analyst toward stochastic, differenced, or autoregressive methods.
 
-\begin{enumerate}
-\item Structure recognition is the workflow's strongest operating task. The
-practical decision rule is to proceed or qualify structure for downstream
-assessment, then inspect trend, period, reconstruction, residual, and scope
-evidence; the full held-out accuracy and precision figures are reported in
-Section~4.4.
+The workflow supports calibration against a representative workload with labelled historical data and a declared acceptance rule.
+Section~\ref{sec:tau-sensitivity} demonstrates the paired protocol for the window-refinement threshold \(\tau\).
+Analysts should repeat this protocol with representative cases and application-specific acceptance criteria.
+The staged interface supplies initial ACF and PACF plots and process diagnostics for persistence review, then exposes window, component, periodicity, reconstruction, residual, and active-scope evidence after the workflow identifies structure.
 
-\item Noise and persistence routes direct the analyst toward stochastic,
-differenced, or autoregressive methods. Structure routes proceed to downstream
-component and residual support.
-
-\item The workflow can be calibrated for a representative workload with labeled
-historical data and a declared acceptance rule. Section~\ref{threshold-sensitivity-analysis}
-demonstrates the paired protocol for the window-refinement threshold $\tau$;
-analysts should repeat it with representative cases and application-specific
-acceptance criteria.
-
-\item The configuration is open and the effective settings are retained in each
-evidence record. If behaviour differs from an application requirement, the analyst
-should identify the governing parameter, inspect the implementation, and perform
-sensitivity analysis. When threshold adjustments alone do not satisfy domain
-constraints, analysts can modify or extend the underlying diagnostic rules
-directly through the open configuration.
-
-\item The staged interface gives the analyst evidence at successive points in
-the workflow. Initial ACF and PACF plots and process-assessment diagnostics
-support persistence review; supported structure then exposes window, component,
-periodicity, reconstruction, residual, and active-scope evidence for further
-analysis.
-\end{enumerate}
-
-On the 10-series benchmark, one-pass execution matched all prespecified
-full-series references and recovered all 6 documented periods within 15\%. In the
-full-series variance comparison, SSA achieved mean explained variance of 84.85\%,
-compared with 86.07\% for STL and 82.12\% for MSTL.
+On the 10-series benchmark, one-pass execution matched all prespecified full-series references and recovered all 6 documented periods within 15\%.
+In the full-series variance comparison, SSA achieved mean explained variance of 84.85\%, compared with 86.07\% for STL and 82.12\% for MSTL.
 
 \subsection{Scope and application}
 
-This section identifies the data, settings, and analytical decisions for which the reported evidence applies, and the areas that require application-specific validation.
-\begin{itemize}
-\item The simulation matrix evaluates full-series routing over specified
-univariate data-generating processes. Short terminal regimes, variance-shift edge cases, and
-multivariate or irregularly sampled series fall outside the current scope.
-\item Default thresholds retain the operating-choice interpretation from
-Section~2.2; applications with strict false-positive budgets should perform local
-sensitivity calibration on representative data.
-\item For monthly series, active regimes shorter than 60 observations may lack
-sufficient cycle support to verify annual periodicity, even when full-history
-structure is clear.
-\item \texttt{tseda} provides operational evidence for human review of process
-routing, reconstruction, and scope. Component meaning and forecasting outcomes
-require domain and validation evidence outside the assessment workflow.
-\end{itemize}
+The reported evidence applies to full-series routing across the specified univariate data-generating processes.
+Short terminal regimes, variance shifts, multivariate series, and irregular sampling remain outside the current scope.
+The default thresholds retain their operating-choice interpretation, while applications with strict false-positive budgets should calibrate them with representative data.
+For monthly series, active regimes shorter than 60 observations may lack sufficient cycles to verify annual periodicity even when full-history structure appears clear.
+\pkg{tseda} provides operational evidence for human review of process routing, reconstruction, and scope.
+Component meaning and forecasting outcomes require domain and validation evidence outside the assessment workflow.
 
 \section{Conclusion}\label{conclusion}
 
-\pkg{tseda} provides a reproducible exploratory assessment methodology for
-regularly sampled univariate time series. It separates analytical scope selection, two-stage
-process routing, component grouping, and residual diagnostics. The workflow
-helps an analyst determine whether deterministic structure is supported before
-fitting smooth or seasonal models.
+\pkg{tseda} provides a reproducible assessment framework for regularly sampled univariate time series.
+It separates analytical scope, two-stage process routing, component grouping, and residual diagnostics.
+The framework helps an analyst determine whether deterministic structure has sufficient support before fitting smooth or seasonal models.
 
-Across 25,500 synthetic series and 10 curated real-world datasets, the workflow
-identified periodic and trend signals, separated them from diffuse noise and
-stochastic persistence, retained scope-dependent evidence, and produced
-reconstructions broadly comparable to STL and MSTL. Each run preserves its configuration, diagnostics, and \code{proceed},
-\code{stop}, or \code{qualify} decision in an evidence record. This provides an auditable foundation for model selection and domain interpretation.
+Across 25,500 synthetic series and 10 curated real-world datasets, \pkg{tseda} identified trend and periodic signals and separated them from diffuse noise and stochastic persistence.
+It retained scope-dependent evidence and produced reconstructions broadly comparable to STL and MSTL.
+Each run preserves its configuration, diagnostics, and \code{proceed}, \code{stop}, or \code{qualify} decision in an evidence record.
+Together, these features provide an auditable foundation for model selection and domain interpretation without establishing universal process accuracy or forecasting superiority.
 
 \appendix
 
@@ -1716,12 +1510,12 @@ materials include the synthetic-study raw outputs and summaries, locally
 retained benchmark artifacts and results, package source metadata, dataset
 provenance, environment records, reproduction commands, and checksums
 required to reproduce the reported analyses. The publication reproducibility
-bundle is in \texttt{tseda\_pub\_dev} \citep{tseda_pub_dev2026}. For benchmark series whose
+bundle is in \code{tseda\_pub\_dev} \citep{tseda_pub_dev2026}. For benchmark series whose
 original source cannot be recovered, the corresponding local benchmark artifact
 is identified as the evaluation input.
 
 \begin{sloppypar}
-\textbf{Code Availability}: The \texttt{tseda} 5.2 source code, tests, benchmark scripts,
+\textbf{Code Availability}: The \pkg{tseda} 5.2 source code, tests, benchmark scripts,
 and reproducibility runners are openly available under the MIT License at
 \url{https://github.com/rajivsam/tseda} (commit
 \(\texttt{545f24fa8b7b577d577a30ce29e4c2226aa1a546}\)). The manuscript,
