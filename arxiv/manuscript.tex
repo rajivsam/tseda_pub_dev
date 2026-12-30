@@ -222,21 +222,23 @@ For smaller windows, the check can still distinguish some spectral
 configurations. The empirical behavior of this threshold is examined in
 Section~\ref{sec:tau-sensitivity}.
 
-The window rule is a bounded starting choice, not an optimal or fully adaptive
-spectral method. It can help at small window lengths, but it becomes less useful
-as the window grows. The allowed range is \(2\leq L\leq N/2\). If the
-cadence-based starting window falls outside this range, \pkg{tseda} reports an
-error rather than reducing it. It may double a valid window only if the doubled
-window remains within \(N/2\).
+Series with deterministic trend or periodic structure concentrate variance in a
+small number of leading eigenvalues, leaving a low trailing-eigenvalue share
+\(\rho _{L}\) at modest window lengths. Because \pkg{tseda} is built to analyze
+and decompose deterministic structure, window refinement targets this
+low-to-moderate regime rather than searching across large window lengths \(L\).
+Specifically, \pkg{tseda} restricts the window to \(2 \leq L \leq N/2\),
+doubling a valid cadence-based starting window only while \(\rho_L \geq \tau\)
+and \(2L \leq N/2\), and reporting an error if the initial window falls outside
+this range.
 
-A larger window should not be treated as better merely because the spectrum is
-diffuse. Tail variance provides a threshold screen that governs window
-refinement, while process assessment decides whether decomposition proceeds.
-For this reason, \pkg{tseda} stops decomposition with the process-assessment
-screen rather than forcing structure by choosing a larger window.
-The selected window is where process assessment begins. It is not a period estimate,
-a measure of meaningful variance, or evidence of an underlying process. Analysts
-can override it and compare alternative windows.
+This bounded rule does not apply to diffuse spectra, where variance spreads evenly
+across many components. Because diffuse spectra indicate noise rather than
+deterministic signal, such series fall outside the intended input domain for
+decomposition and are filtered out upstream by the Stage~1 \code{noise} screen.
+The selected window thus provides a practical starting point for structured series,
+and Section~\ref{sec:tau-sensitivity} shows how analysts can tune this threshold
+for a specific deployment.
 
 Process assessment is described in Section~\ref{process-assessment}. If the
 result permits structure characterization, the grouping procedure described in
