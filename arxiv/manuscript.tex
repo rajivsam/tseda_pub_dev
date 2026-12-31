@@ -46,9 +46,9 @@
 \graphicspath{{./images/}}
 
 \newcommand{\manuscriptabstract}{%
-\pkg{tseda} offers a reproducible pre-modelling workflow that helps analysts decide whether to \code{proceed}, \code{stop}, or \code{qualify} the deterministic decomposition of a regularly sampled time series.
+\pkg{tseda} offers a reproducible workflow that helps analysts decide whether to \code{proceed}, \code{stop}, or \code{qualify} a regularly sampled time series for deterministic decomposition and modelling.
 The open-source \proglang{Python} package combines Singular Spectrum Analysis (SSA) with persistence diagnostics and PELT change-point screening to evaluate signal organization over full-history and active-regime scopes.
-The workflow also records the settings and evidence behind each decision and, when it finds supported structure, separates trend, periodic, and noise components.
+For supported structure, a \code{proceed} decision activates component decomposition and model-order characterization, then records the settings and evidence behind the resulting component profile.
 
 Across 25,500 synthetic series, \pkg{tseda} recalled 94.30\% of deterministic structure.
 Controlled sensitivity studies measured how window and threshold settings affect reconstruction and residual behaviour.
@@ -107,7 +107,7 @@ Diffuse noise describes variation with no supported trend or repeating component
 \subsection{Contribution}\label{contribution}
 
 \pkg{tseda} identifies whether a regularly sampled series is noise, stochastic persistence, or supported deterministic structure.
-If structure is supported, the workflow reports trend, periodic, and residual components.
+If structure is supported, a \code{proceed} outcome provides the applicable trend, periodic, persistence, and residual component profile together with SSA model-order and reconstruction evidence.
 If structure is not supported, it provides guidance on analysis appropriate to the signal: stochastic, persistent, or diffuse noise methods.
 
 The workflow selects algorithm parameters from choices supported by a literature survey and documents the effective settings with each result.
@@ -1030,7 +1030,7 @@ expectation \\
 \subsection{Process routing and period discovery}\label{process-classification-and-period-discovery}
 
 \textbf{The 10-series benchmark matched every prespecified process reference and recovered every documented period.}
-The following tables separate process agreement from period agreement and expose the persistent and periodic subsets.
+For cases that proceeded, the reported period, component profile, reconstruction, and residual evidence characterize the supported structure; the following tables separate process agreement from period agreement and expose the persistent and periodic subsets.
 
 \begin{table}[htbp]
 \centering
@@ -1177,9 +1177,10 @@ not an out-of-sample forecasting metric.
 
 \subsection{Analytical contribution}\label{analytical-contribution}
 
-This work provides a reproducible method for deciding whether further structural characterization is supported before decomposition or modelling.
+This work provides a reproducible method for deciding whether decomposition and subsequent modelling are supported.
 SSA organizes the observed signal, and the workflow combines SSA evidence with persistence and noise diagnostics.
-Controlled simulations and 10 curated real-world datasets test this pre-modelling assessment.
+When the evidence is sufficient, \code{proceed} outcomes provide a component profile and model-order characterization for downstream model selection rather than merely an initial process label.
+Controlled simulations and 10 curated real-world datasets test this assessment and characterization workflow.
 The workflow identifies supported deterministic structure with minimal configuration and directs unsupported cases toward other methods.
 It does not require the analyst to specify a decomposition period or establish a smooth component before the first assessment.
 Default settings provide an initial result, while the analyst retains responsibility for calibrating or revising settings when evidence warrants it.
@@ -1247,8 +1248,8 @@ Component meaning and forecasting outcomes require domain and validation evidenc
 
 \section{Conclusion}\label{conclusion}
 
-\pkg{tseda} provides a reproducible assessment framework for regularly sampled univariate time series.
-It separates analytical scope, two-stage process routing, component grouping, and residual diagnostics.
+\pkg{tseda} provides a reproducible assessment and structural-characterization framework for regularly sampled univariate time series.
+It separates analytical scope, two-stage process routing, component grouping, and residual diagnostics, with a supported \code{proceed} outcome producing a component profile and model-order characterization for subsequent modelling.
 The framework helps an analyst determine whether deterministic structure has sufficient support before fitting smooth or seasonal models.
 
 Across 25,500 synthetic series and 10 curated real-world datasets, \pkg{tseda} identified trend and periodic signals and separated them from diffuse noise and stochastic persistence.
