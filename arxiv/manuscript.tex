@@ -1,11 +1,7 @@
 \def\ARXIVBUILD{1}
-\ifdefined\ARXIVBUILD
+
   \documentclass{article}
   \usepackage{arxiv}
-\else
-  \documentclass[article]{jss}
-  \usepackage{orcidlink,thumbpdf,lmodern}
-\fi
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -22,12 +18,9 @@
 \usepackage{algpseudocode}
 \usepackage{microtype}
 
-\ifdefined\ARXIVBUILD
-\else
-  \usepackage{hyperref}
-\fi
 
-\ifdefined\ARXIVBUILD
+
+
   \usepackage{nicefrac}
   \usepackage{doi}
   \usepackage{natbib}
@@ -40,20 +33,17 @@
   \DefineVerbatimEnvironment{CodeOutput}{Verbatim}{fontshape=sl}
 
   \providecommand{\email}[1]{\href{mailto:#1}{\nolinkurl{#1}}}
-\fi
+
 
 \providecommand{\pkg}[1]{\texttt{#1}}
 \providecommand{\code}[1]{{\ttfamily\hyphenchar\font=-1\detokenize{#1}}}
 \providecommand{\proglang}[1]{\textsf{#1}}
-\ifdefined\ARXIVBUILD
-\else
-  \DefineVerbatimEnvironment{CodeOutput}{Verbatim}{fontshape=sl}
-\fi
+
 
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 
-\graphicspath{{./}}
+\graphicspath{{./images/}}
 
 \newcommand{\manuscriptabstract}{%
 \pkg{tseda} offers a reproducible pre-modelling workflow that helps analysts decide whether to \code{proceed}, \code{stop}, or \code{qualify} the deterministic decomposition of a regularly sampled time series.
@@ -68,7 +58,7 @@ These findings support application-specific calibration rather than universal cl
 
 \title{Exploratory Assessment of Time Series: A Reproducible Methodology for Evaluating Signal Structure}
 
-\ifdefined\ARXIVBUILD
+
   \author{Rajiv Sambasivan$^{1,*}$\thanks{$^{1}$r2-ds.com, corresponding author}}
   \renewcommand{\shorttitle}{Exploratory Assessment of Time Series}
   \renewcommand{\headeright}{A Preprint}
@@ -78,31 +68,16 @@ These findings support application-specific calibration rather than universal cl
     pdfauthor={Rajiv Sambasivan},
     pdfkeywords={exploratory analysis, time-series assessment, singular spectrum analysis, change-point detection, reproducibility}
   }
-\else
-  \author{Rajiv Sambasivan~\orcidlink{0000-0002-4865-7218}\\Independent Researcher\\r2-ds.com}
-  \Plainauthor{Rajiv Sambasivan}
-  \Plaintitle{Exploratory Assessment of Time Series: A Reproducible Methodology for Evaluating Signal Structure}
-  \Shorttitle{Exploratory Assessment of Time Series}
-  \Abstract{\manuscriptabstract}
-  \Keywords{exploratory analysis, time-series assessment, singular spectrum analysis, change-point detection, reproducibility}
-  \Plainkeywords{exploratory analysis, time-series assessment, singular spectrum analysis, change-point detection, reproducibility}
-  \Address{
-    Rajiv Sambasivan\\
-    Independent Researcher\\
-    r2-ds.com\\
-    E-mail: \email{rajiv.sambasivan@r2-ds.com}
-  }
-\fi
 
 \begin{document}
 
-\ifdefined\ARXIVBUILD
+
   \maketitle
   \begin{abstract}
   \manuscriptabstract
   \end{abstract}
   \keywords{exploratory analysis \and time-series assessment \and singular spectrum analysis \and change-point detection \and reproducibility}
-\fi
+
 
 \section{Introduction}\label{introduction}
 
@@ -131,18 +106,26 @@ Diffuse noise describes variation with no supported trend or repeating component
 
 \subsection{Contribution}\label{contribution}
 
-This paper presents a systematic and reproducible approach to exploratory time-series assessment.
-It integrates established statistical procedures with Singular Spectrum Analysis to evaluate structure before decomposition and modelling.
-The workflow answers whether apparent structure has support, which variation merits further study, and whether available evidence justifies interpretation.
-It also makes pre-modelling choices explicit and configurable, while preserving expert judgment and separating process evidence from component meaning.
+\pkg{tseda} identifies whether a regularly sampled series is noise, stochastic persistence, or supported deterministic structure.
+If structure is supported, the workflow reports trend, periodic, and residual components.
+If structure is not supported, it provides guidance on analysis appropriate to the signal: stochastic, persistent, or diffuse noise methods.
+
+The workflow selects algorithm parameters from choices supported by a literature survey and documents the effective settings with each result.
+An expert analyst can review or change these settings when the application requires different operating choices.
+The resulting evidence record preserves the route, settings, diagnostics, and analytical action.
+
+This paper demonstrates how to assess and tune this workflow for a particular deployment.
+The simulation studies measure process-routing and downstream behaviour under declared process classes and settings.
+The sensitivity studies show how parameter choices affect reconstruction and residual diagnostics.
+The real-world studies then examine the same workflow on representative series and separate benchmark agreement from domain judgment.
 
 The need arises across operational roles.
 A process analyst in manufacturing or chemical processing may monitor recurring signals, a site reliability engineer may track application performance or machine-learning errors, and a supply-chain analyst may monitor material prices and usage.
 In each setting, the signal may change and stochastic variation may obscure the pattern.
 Supported deterministic behaviour can therefore carry direct operational or business implications.
 
-\pkg{tseda} addresses this pre-modelling need by using the spectral characterization of SSA described in the research literature
-\citep{golyandina2001ssa, golyandina2010parameters} to establish the context
+The SSA spectral characterization described in the research literature
+\citep{golyandina2001ssa, golyandina2010parameters} provides the context
 needed for subsequent structural characterization. The SSA, STL, and MSTL
 comparisons reported in this paper concern explained variance under documented
 configurations: STL \citep{cleveland1990stl} and MSTL \citep{bandara2025mstl}
@@ -1527,10 +1510,7 @@ are retained at \url{https://github.com/rajivsam/tseda_pub_dev}, tagged
 \(\texttt{467c8d1e359574610215ad7fb3e5c3adf48b27d2}\).
 \end{sloppypar}
 
-\ifdefined\ARXIVBUILD
+
   \bibliographystyle{plainnat}
   \bibliography{references}
-\else
-  \bibliography{references}
-\fi
 \end{document}

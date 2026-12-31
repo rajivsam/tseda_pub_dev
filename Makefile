@@ -40,15 +40,17 @@ clean-arxiv:
 	mkdir -p arxiv
 	rm -f arxiv/manuscript.aux arxiv/manuscript.bbl arxiv/manuscript.blg \
 		arxiv/manuscript.fdb_latexmk arxiv/manuscript.fls arxiv/manuscript.log \
-		arxiv/manuscript.out arxiv/manuscript.pdf arxiv/references.bib
+		arxiv/manuscript.out arxiv/manuscript.pdf arxiv/references.bib \
+		arxiv/images.zip arxiv/qps_stl_tseda_15m.png \
+		arxiv/synthetic_stl_tseda_3h_11h.png arxiv/synthetic_stl_tseda_3h_9h.png \
+		arxiv/vic_electricity_stl_mstl.png
+	rm -rf arxiv/images
 
 arxiv: clean-arxiv
 	mkdir -p arxiv/images
 	cp paper/references.bib arxiv/references.bib
 	cp paper/Fig1.png paper/Fig2.png paper/Fig3.pdf paper/coffee_stl_default.png paper/synthetic_stl_tseda_3h_11h_24h.png arxiv/images/
-	printf '\\def\\ARXIVBUILD{1}\n' > arxiv/manuscript.tex.tmp
-	perl -0pe 's#\\graphicspath\{\{\\\./\}\}#\\graphicspath{{./images/}}#g; s#\]\{Fig1\.png\}#]{images/Fig1.png}#g; s#\]\{Fig2\.png\}#]{images/Fig2.png}#g; s#\]\{Fig3\.pdf\}#]{images/Fig3.pdf}#g; s#\]\{coffee_stl_default\.png\}#]{images/coffee_stl_default.png}#g; s#\]\{synthetic_stl_tseda_3h_11h_24h\.png\}#]{images/synthetic_stl_tseda_3h_11h_24h.png}#g' paper/manuscript.tex >> arxiv/manuscript.tex.tmp
-	mv arxiv/manuscript.tex.tmp arxiv/manuscript.tex
+	python3 scripts/prepare_arxiv_source.py paper/manuscript.tex arxiv/manuscript.tex
 	cd arxiv && \
 		pdflatex -jobname=manuscript -interaction=nonstopmode -halt-on-error manuscript.tex && \
 		bibtex manuscript && \

@@ -14,8 +14,10 @@ Build the Arxiv PDF from the repository root:
 make arxiv
 ```
 
-The output is `manuscript.pdf` in this directory. `make arxiv` generates a
-flattened submission copy of `manuscript.tex`, copies the referenced images, and
-creates `references.bib`/`manuscript.bbl` locally. Upload `manuscript.tex`,
-`arxiv.sty`, `references.bib`, `manuscript.bbl`, and `images/`; no `orcid.pdf`,
-upstream template, or `../paper/` path is required.
+The output is `manuscript.pdf` in this directory. `make arxiv` generates an
+article-only submission copy of `manuscript.tex`, removes JSS-only branches, copies
+the referenced images, and creates `references.bib`/`manuscript.bbl` locally.
+
+For arXiv upload, use `manuscript.tex`, `arxiv.sty`, `references.bib`,
+`manuscript.bbl`, and `images/`. Do not upload JSS class/style files, auxiliary
+LaTeX files, the PDF, or any `../paper/` paths.
