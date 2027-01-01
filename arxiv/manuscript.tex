@@ -50,10 +50,12 @@
 The open-source \proglang{Python} package combines Singular Spectrum Analysis (SSA) with persistence diagnostics and PELT change-point screening to evaluate signal organization over full-history and active-regime scopes.
 For supported structure, a \code{proceed} decision activates component decomposition and model-order characterization, then records the settings and evidence behind the resulting component profile.
 
+ 
+
 Across 25,500 synthetic series, \pkg{tseda} recalled 94.30\% of deterministic structure.
 Controlled sensitivity studies measured how window and threshold settings affect reconstruction and residual behaviour.
 Across 10 real-world datasets, the workflow matched all declared process references and recovered all 6 documented periods within 15\%.
-These findings support application-specific calibration rather than universal claims about process accuracy.
+Simulation and sensitivity-analysis studies illustrate how performance assessment and tuning can be applied to real-world deployments.
 }
 
 \title{Exploratory Assessment of Time Series: A Reproducible Methodology for Evaluating Signal Structure}
@@ -107,6 +109,9 @@ Diffuse noise describes variation with no supported trend or repeating component
 \subsection{Contribution}\label{contribution}
 
 \pkg{tseda} identifies whether a regularly sampled series is noise, stochastic persistence, or supported deterministic structure.
+Its distinguishing contribution is to treat SSA spectral characteristics as operational routing evidence rather than as descriptive plots alone.
+Spectral concentration and decay are combined with persistence, smoothness, stationarity, trend, and periodicity diagnostics through ordered, auditable rules.
+This evidence separates diffuse noise, stochastic persistence, and organized structure before deterministic decomposition is considered.
 If structure is supported, a \code{proceed} outcome provides the applicable trend, periodic, persistence, and residual component profile together with SSA model-order and reconstruction evidence.
 If structure is not supported, it provides guidance on analysis appropriate to the signal: stochastic, persistent, or diffuse noise methods.
 
@@ -157,12 +162,10 @@ Configurable heuristic thresholds for local calibration & Uses application-speci
 
 \section{Statistical framework and workflow}\label{statistical-framework-and-workflow}
 
-The methodology assesses a series before it decomposes or models the series.
-It first validates a regularly sampled input and establishes the SSA representation and analysis window.
-It then assigns a process route of \code{noise}, \code{persistence}, \code{structure}, or \code{unidentified}.
+The methodology validates a regularly sampled input and establishes the SSA representation and analysis window before assigning a process route of \code{noise}, \code{persistence}, \code{structure}, or \code{unidentified}.
 For supported structure, the workflow extracts trend, periodic, and noise components and verifies period support and residual behaviour.
-It finally assigns \code{proceed}, \code{stop}, or \code{qualify}, with change-point or decomposition comparisons when relevant, and records the evidence.
-Routing evidence determines the initial route; component, periodicity, residual, and scope evidence inform the action without retroactively changing that route.
+Routing evidence determines the initial route; component, periodicity, residual, and scope evidence inform the \code{proceed}, \code{stop}, or \code{qualify} action without retroactively changing that route.
+The decision and change-point or decomposition comparisons are retained with the evidence record.
 The \hyperref[algorithm-and-diagnostic-glossary]{algorithm and diagnostic glossary} defines unfamiliar terms.
 
 
@@ -203,7 +206,7 @@ guaranteed at the default threshold regardless of the spectral shape. At
 \(L=10\), equality is possible only if all retained eigenvalues are equal.
 For smaller windows, the check can still distinguish some spectral
 configurations. The empirical behavior of this threshold is examined in
-Section~\ref{sec:tau-sensitivity}.
+Section~\ref{sec:window-refinement-sensitivity}.
 
 Series with deterministic trend or periodic structure concentrate variance in a
 small number of leading eigenvalues, leaving a low trailing-eigenvalue share
@@ -220,7 +223,7 @@ across many components. Because diffuse spectra indicate noise rather than
 deterministic signal, such series fall outside the intended input domain for
 decomposition and are filtered out upstream by the Stage~1 \code{noise} screen.
 The selected window thus provides a practical starting point for structured series,
-and Section~\ref{sec:tau-sensitivity} shows how analysts can tune this threshold
+and Section~\ref{sec:window-refinement-sensitivity} shows how analysts can tune this threshold
 for a specific deployment.
 
 Process assessment is described in Section~\ref{process-assessment}. If the
@@ -230,35 +233,25 @@ Section~\ref{grouping} develops trend, periodic, and residual components.
 \subsection{Process assessment and classification}
 \label{process-assessment}
 
-Process assessment uses two ordered stages to route a series and support the subsequent action.
-The first stage computes an SSA spectrum for the level series and determines whether it is diffuse or organized.
-The second stage computes another spectrum after first differencing and tests whether the organized pattern reflects persistence.
-The second stage considers leading spectral concentration, spectral decay, EOF smoothness, differenced-spectrum concentration, level/difference ADF behaviour, and level KPSS behaviour.
-Each matching criterion contributes one point to an operational six-point persistence score, which combines indicators rather than acting as a formal statistical test.
-The implementation maps a diffuse spectrum to \code{noise}, an affirmative persistence pattern to \code{persistence}, an organized non-persistent pattern to \code{structure}, and invalid or out-of-calibration input to \code{unidentified}.
+Process assessment asks two ordered questions.
+First, is the level-series spectrum diffuse or organized?
+The first screen combines eigenvalue concentration, EOF smoothness, lag-one dependence, trend fit, stationarity, periodic organization, and split-half variance behaviour.
+A series that passes the default diffuse-noise rule is routed to \code{noise}; an organized series advances to the persistence screen.
 
-Each criterion that matches contributes one point to the six-point persistence
-score. The score acts as an operational routing heuristic, combining related
-indicators without treating their point count as a formal test.
-Appendix~\ref{app:process-specification} gives the exact Stage 1 and Stage 2 equations and default constants. If \(P \ge 5.0\), the series is routed
-to \code{persistence}; the cutoff is configured as 5.0 in the implementation.
-A stationary high-persistence pattern can also be affirmative when lag-one
-autocorrelation is at least 0.55 and differenced concentration is at most 0.55.
-Section~\ref{sec:tau-sensitivity} separately examines sensitivity of
-the window-refinement threshold \(\tau\), not of the persistence score cutoff.
-If persistence is not supported, an organized and valid series is routed to
-\code{structure}.
+For an organized level series, the second screen recomputes SSA after first differencing and asks whether the organization reflects persistence.
+Spectral concentration and decay, EOF smoothness, differenced-spectrum concentration, level/difference ADF and KPSS behaviour, and lag-one autocorrelation contribute to an operational six-point persistence score.
+This score is a routing heuristic, not a formal hypothesis test: \(P \ge 5.0\) routes the series to \code{persistence}, and a stationary high-persistence pattern is also affirmative when lag-one autocorrelation is at least 0.55 and differenced concentration is at most 0.55.
+Appendix~\ref{app:process-specification} gives the exact Stage 1 and Stage 2 equations, vetoes, rescue rules, and default constants.
 
-The \code{structure} route means that the spectrum is organized and the
-persistence screen was not affirmative. Trend shape, grouping, periodicity,
-reconstruction, and residual validation are downstream tasks. Their evidence
-informs a \code{proceed}, \code{stop}, or \code{qualify} analytical action
-without changing the initial process route.
+The resulting process route remains fixed for the run:
+\code{noise} means that the level spectrum is diffuse;
+\code{persistence} means that organized behaviour has affirmative persistence evidence;
+\code{structure} means that the spectrum is organized and persistence is not affirmative;
+and \code{unidentified} means that the input or operating conditions are invalid or outside calibration.
 
-The exact tests and configuration are documented in the process-assessment
-reference \citep{tseda2026}. Figure~\ref{fig:evidence-workflow} summarizes the
-workflow, and Table~\ref{tab:process-outcomes} maps each process route to its
-analytical action.
+For a diffuse or persistent route, deterministic level decomposition is withheld.
+For a \code{structure} route, trend, grouping, periodicity, reconstruction, and residual evidence determine whether the analytical action is \code{proceed} or \code{qualify}; component evidence does not retroactively change the process route.
+Figure~\ref{fig:evidence-workflow} summarizes this sequence, and Table~\ref{tab:process-outcomes} maps each route to its action.
 
 \begin{figure}
 \centering
@@ -286,10 +279,6 @@ Process route & Meaning & Analytical action & Principal next step \\
 \end{tabular}
 \end{table}
 
-The two-stage screen routes diffuse noise and stochastic persistence before
-component evidence is interpreted. \code{Structure} permits downstream
-assessment. \code{Qualify} marks weak or contradictory component evidence that
-requires sensitivity, scope review, or domain corroboration.
 
 \subsection{Worked examples: consequences of decomposition without prior signal assessment}\label{worked-examples}
 
@@ -727,7 +716,7 @@ process-routing behaviour with use-case-specific segmentation choices.
 Where an application requires tuning change-point sensitivity (such as PELT
 penalty scaling or active-regime look-back half-life), practitioners can evaluate
 those trade-offs directly using the paired sensitivity-calibration protocol
-demonstrated for $\tau$ in Section~\ref{sec:tau-sensitivity}; the same paired protocol can be applied to PELT penalties or active-regime look-back.
+demonstrated for $\tau$ in Section~\ref{sec:window-refinement-sensitivity}; the same paired protocol can be applied to PELT penalties or active-regime look-back.
 
 The results support application-specific calibration when expert judgment
 provides process labels for a representative workload.
@@ -927,7 +916,7 @@ Under an illustrative mix of 60\% structure, 25\% persistence, and 15\% noise, s
 The workflow also misroutes substantial noise and persistence cases in the gray and boundary regions, so the application should tune routing to its false-route costs.
 
 
-\subsubsection{Worked tau sensitivity}\label{sec:tau-sensitivity}
+\subsubsection{Window-refinement threshold sensitivity}\label{sec:window-refinement-sensitivity}
 
 The worked sensitivity study isolates how window refinement changes reconstruction at a fixed signal design.
 It varies \(\tau=\) \nolinkurl{window_refinement.min_tail_spread}, the threshold that controls SSA window doubling.
@@ -1230,7 +1219,7 @@ The held-out accuracy and precision figures in Section~4.4 quantify this task.
 Noise and persistence routes instead direct the analyst toward stochastic, differenced, or autoregressive methods.
 
 The workflow supports calibration against a representative workload with labelled historical data and a declared acceptance rule.
-Section~\ref{sec:tau-sensitivity} demonstrates the paired protocol for the window-refinement threshold \(\tau\).
+Section~\ref{sec:window-refinement-sensitivity} demonstrates the paired protocol for the window-refinement threshold \(\tau\).
 Analysts should repeat this protocol with representative cases and application-specific acceptance criteria.
 The staged interface supplies initial ACF and PACF plots and process diagnostics for persistence review, then exposes window, component, periodicity, reconstruction, residual, and active-scope evidence after the workflow identifies structure.
 
